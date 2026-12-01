@@ -69,7 +69,13 @@ export async function GET(request: Request) {
         branch: { id: branchDepartment.branch.id, name: branchDepartment.branch.name, code: branchDepartment.branch.code },
         chain,
         signatures: [
-          { role: 'นำเสนอโดย', name: creator.fullName ?? creator.username, position: creator.position, source: 'CREATOR' },
+          {
+            role: 'นำเสนอโดย',
+            approverId: creator.id,
+            name: creator.fullName?.trim() || creator.username,
+            position: creator.position,
+            source: 'CREATOR',
+          },
           ...approvalSignatures,
         ].map((signature, sortOrder) => ({ ...signature, sortOrder })),
       });

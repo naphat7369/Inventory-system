@@ -12,7 +12,7 @@ function formatThaiDate(date: Date | string) {
   return `${d.getDate()} ${thaiMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
 
-export default async function MemosPage({ searchParams }: { searchParams: Promise<{ search?: string, status?: string, departmentId?: string, page?: string }> }) {
+export default async function MemosPage({ searchParams }: { searchParams: Promise<{ search?: string, status?: string, departmentId?: string, memoTypeId?: string, page?: string }> }) {
   const params = await searchParams;
   const { search = '', status = '', page = '1' } = params;
   const hasDepartmentParam = params.departmentId !== undefined;
@@ -31,11 +31,24 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
   const itDepartment = departments.find((department) => department.code.trim().toLocaleUpperCase('en-US') === 'IT');
   const departmentId = isAdmin && !hasDepartmentParam ? (itDepartment?.id ?? '') : (params.departmentId ?? '');
 
-  // Filter out soft-deleted memos
-  const whereClause: Prisma.MemoWhereInput = {
-    deletedAt: null
-  };
+  // Share the same visibility rules between the list and its type options.
+  const visibleMemos: Prisma.MemoWhereInput = { deletedAt: null };
+  if (!isAdmin) {
+    if (userDeptId && currentUser) visibleMemos.createdById = currentUser.id;
+    else visibleMemos.departmentId = 'unauthorized-no-dept';
+  } else if (departmentId) {
+    visibleMemos.departmentId = departmentId;
+  }
+
+  const memoTypes = await prisma.memoType.findMany({
+    where: { memos: { some: visibleMemos } },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+  const memoTypeId = memoTypes.find((type) => type.id === params.memoTypeId)?.id ?? '';
+  const whereClause: Prisma.MemoWhereInput = { ...visibleMemos };
   const andConditions: Prisma.MemoWhereInput[] = [];
+  if (memoTypeId) andConditions.push({ memoTypeId });
   
   if (search) {
     andConditions.push({
@@ -51,18 +64,6 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
   if (status) {
     const approvalStatuses = ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REVISION_REQUESTED'];
     andConditions.push(approvalStatuses.includes(status) ? { approvalStatus: status } : { status });
-  }
-
-  // Role-based Department restriction
-  if (!isAdmin) {
-    if (!userDeptId) {
-      andConditions.push({ departmentId: 'unauthorized-no-dept' }); // Force empty results
-    } else {
-      andConditions.push({ createdById: currentUser?.id });
-    }
-  } else if (departmentId) {
-    // Only admins can filter by other departments
-    andConditions.push({ departmentId });
   }
 
   if (andConditions.length > 0) {
@@ -107,7 +108,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 mb-6 p-4">
-        <form method="GET" className="flex flex-col md:flex-row gap-4 md:items-center">
+        <form method="GET" className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
             <input 
@@ -135,6 +136,18 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
               <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
+          <div className="relative w-full md:w-48">
+            <FileText aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 text-gray-400" size={18} />
+            <select
+              name="memoTypeId"
+              aria-label="ประเภท Memo"
+              defaultValue={memoTypeId}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100"
+            >
+              <option value="">ทุกประเภท Memo</option>
+              {memoTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+          </div>
           {isAdmin && (
             <div className="relative w-full md:w-48">
               <Filter className="absolute left-3 top-2.5 text-gray-400" size={18} />
@@ -153,7 +166,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
           <button type="submit" className="w-full md:w-auto bg-gray-800 dark:bg-slate-800 text-white px-6 py-2 rounded-lg hover:bg-gray-900 dark:hover:bg-slate-700 transition-colors font-medium">
             Filter
           </button>
-          {(search || status || hasDepartmentParam) && (
+          {(search || status || memoTypeId || hasDepartmentParam) && (
             <Link href="/memos" className="w-full md:w-auto text-center text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 font-medium px-2 py-2">
               Clear
             </Link>

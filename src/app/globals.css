@@ -2,6 +2,24 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+@media screen {
+  [data-document-view]:fullscreen {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    background-color: var(--color-bg);
+  }
+
+  [data-document-view]:fullscreen [data-document-toolbar] {
+    position: sticky;
+    top: 0;
+  }
+}
+
 :root {
   --color-bg: #F8F9F5;
   --color-text: #1C1C1A;

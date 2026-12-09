@@ -491,7 +491,7 @@ export function MemoDocumentPagination({
   return (
     <div
       data-document-view
-      className="memo-document-container w-full flex flex-col items-center fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950"
+      className="memo-document-container w-full flex flex-col items-center"
       data-memo-pagination-ready={!isPaginating && pages.length > 0 ? 'true' : 'false'}
     >
       {/* Loading indicator while calculating pagination */}

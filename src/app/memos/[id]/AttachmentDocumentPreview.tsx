@@ -135,7 +135,7 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
   }, [fileName, url]);
 
   return (
-    <div data-document-view className="relative w-full min-w-0 fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950">
+    <div data-document-view className="relative w-full min-w-0">
       {status === 'ready' && (
         <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
       )}
@@ -175,7 +175,7 @@ export function DocumentViewToolbar({ zoom, setZoom, setRotation }: {
   }
 
   return (
-    <div ref={toolbarRef} role="group" aria-label="เครื่องมือดูเอกสาร" className="z-10 mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-sm print:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+    <div ref={toolbarRef} data-document-toolbar role="group" aria-label="เครื่องมือดูเอกสาร" className="z-10 mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-sm print:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
     <PdfTool label="หมุนซ้าย 90°" icon={RotateCcw} onClick={() => setRotation((value) => (value + 270) % 360)} />
     <PdfTool label="หมุนขวา 90°" icon={RotateCw} onClick={() => setRotation((value) => (value + 90) % 360)} />
     <PdfTool label="ซูมออก" icon={ZoomOut} disabled={zoom <= 50} onClick={() => setZoom((value) => value - 25)} />
@@ -226,7 +226,7 @@ function RotatableAttachment({ children }: { children: React.ReactNode }) {
   const transformed = Boolean(size.width && size.height && (rotation !== 0 || zoom !== 100));
 
   return (
-    <div data-document-view className="fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950">
+    <div data-document-view>
       <div className="print:hidden">
         <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
       </div>

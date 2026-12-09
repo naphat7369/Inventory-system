@@ -59,6 +59,7 @@ export const createMemoTypeSchema = z.object({
   code: z.string().trim().min(2).max(30).regex(/^[A-Za-z0-9_-]+$/),
   description: z.string().trim().max(1000).nullable().optional(),
   branchId: id.nullable().optional(),
+  departmentId: id.nullable().optional(),
   sendPdfToIt: z.boolean().default(false),
 }).strict();
 

@@ -29,6 +29,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       include: { hod: true },
     });
     if (!branchDepartment?.isActive) throw new EDocumentsError('DEPARTMENT_WRONG_BRANCH', 'แผนกนี้ไม่ได้เปิดใช้งานในสาขาของ Memo');
+    if (memo.memoType?.departmentId && memo.memoType.departmentId !== memo.departmentId) {
+      throw new EDocumentsError('MEMO_TYPE_WRONG_DEPARTMENT', 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้');
+    }
     const unresolvedManualSigner = memo.signatures.find((signature) =>
       signature.role !== 'นำเสนอโดย' && Boolean(signature.name?.trim()) && !signature.approver,
     );

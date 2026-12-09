@@ -127,6 +127,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       updateData.branch = { connect: { id: effectiveBranchId } };
     }
 
+    if (memoType?.departmentId && memoType.departmentId !== effectiveDepartmentId) {
+      return NextResponse.json({ error: 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้' }, { status: 400 });
+    }
     if (data.memoTypeId) {
       if (!memoType || (memoType.branchId && memoType.branchId !== effectiveBranchId)) {
         return NextResponse.json({ error: 'Memo Type is inactive or unavailable for this branch' }, { status: 400 });

@@ -17,7 +17,7 @@ type User = {
 };
 type ExistingApprover = User & { isActive: boolean; isApprover: boolean };
 type Item = {
-  id: string; name: string; code: string; description: string | null; branchId: string | null;
+  id: string; name: string; code: string; description: string | null; branchId: string | null; departmentId: string | null;
   isActive: boolean; sendPdfToIt: boolean;
   branch: { name: string; code: string } | null;
   requiredApprovers: Array<{ approverId: string; stepType: string; approver: ExistingApprover }>;
@@ -26,10 +26,11 @@ type Item = {
 type SummaryItem = {
   id: string; name: string; code: string; isActive: boolean; sendPdfToIt: boolean;
   branch: { name: string; code: string } | null;
+  department: { name: string } | null;
   _count: { requiredApprovers: number; filterPermissions: number; memos: number };
 };
 
-export function MemoTypesClient({ memoTypes, branches }: { memoTypes: SummaryItem[]; branches: Branch[] }) {
+export function MemoTypesClient({ memoTypes, branches, departments }: { memoTypes: SummaryItem[]; branches: Branch[]; departments: Branch[] }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -44,7 +45,7 @@ export function MemoTypesClient({ memoTypes, branches }: { memoTypes: SummaryIte
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: data.get('name'), code: data.get('code'),
-        branchId: data.get('branchId') || null,
+        branchId: data.get('branchId') || null, departmentId: data.get('departmentId') || null,
         sendPdfToIt: data.get('sendPdfToIt') === 'on',
       }),
     });
@@ -73,9 +74,10 @@ export function MemoTypesClient({ memoTypes, branches }: { memoTypes: SummaryIte
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950"><FilePlus2 className="h-5 w-5"/></span>
           <div><h2 className="font-bold">เพิ่มประเภท Memo</h2><p className="text-xs text-slate-500">เมื่อสร้างแล้ว ระบบจะเปิดหน้าแก้ไข Workflow ของ Type นั้นทันที</p></div>
         </div>
-        <div className="grid gap-3 lg:grid-cols-[minmax(240px,1fr)_160px_220px_auto_auto] lg:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
           <Field label="ชื่อประเภท Memo" required><input required name="name" placeholder="เช่น Memo-Clearcard" className={inputClass}/></Field>
           <Field label="รหัส" required><input required name="code" placeholder="เช่น CLEARCARD" className={inputClass}/></Field>
+          <DepartmentScope departments={departments} />
           <Field label="ขอบเขตสาขา"><select name="branchId" className={inputClass}><option value="">ทุกสาขา</option>{branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name} ({branch.code})</option>)}</select></Field>
           <label className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold dark:border-slate-700"><input type="checkbox" name="sendPdfToIt" className="h-4 w-4 accent-blue-600"/><Mail className="h-4 w-4 text-slate-400"/> ส่ง PDF ให้ IT</label>
           <button disabled={creating} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60">{creating ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{creating ? 'กำลังเพิ่ม...' : 'เพิ่มประเภท'}</button>
@@ -84,25 +86,33 @@ export function MemoTypesClient({ memoTypes, branches }: { memoTypes: SummaryIte
       </form>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {memoTypes.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{item.branch ? `${item.branch.name} (${item.branch.code})` : 'ทุกสาขา'}</span><span className={`rounded-full px-2.5 py-1 font-bold ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{item.isActive ? 'Active' : 'Inactive'}</span></div></div><Link href={`/e-documents/admin/memo-types/${item.id}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"><Pencil className="h-4 w-4"/>แก้ไข</Link></div><div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center dark:border-slate-800"><Summary label="Workflow" value={item._count.requiredApprovers}/><Summary label="สิทธิ์ Filter" value={item._count.filterPermissions}/><Summary label="Memo" value={item._count.memos}/></div></article>)}
+        {memoTypes.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{item.branch ? `${item.branch.name} (${item.branch.code})` : 'ทุกสาขา'}</span><span className={`rounded-full px-2.5 py-1 font-bold ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{item.isActive ? 'Active' : 'Inactive'}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">{item.department?.name ?? 'ทุกแผนก'}</span></div></div><Link href={`/e-documents/admin/memo-types/${item.id}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"><Pencil className="h-4 w-4"/>แก้ไข</Link></div><div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center dark:border-slate-800"><Summary label="Workflow" value={item._count.requiredApprovers}/><Summary label="สิทธิ์ Filter" value={item._count.filterPermissions}/><Summary label="Memo" value={item._count.memos}/></div></article>)}
         {!memoTypes.length && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900"><FileType2 className="mx-auto h-10 w-10 text-slate-300"/><h2 className="mt-3 font-bold">ยังไม่มีประเภท Memo</h2><p className="mt-1 text-sm text-slate-500">เพิ่มประเภทแรกจากแบบฟอร์มด้านบน</p></div>}
       </div>
     </div>
   );
 }
 
-export function MemoTypeEditor({ item, branches, users }: { item: Item; branches: Branch[]; users: User[] }) {
+export function MemoTypeEditor({ item, branches, users, departments }: { item: Item; branches: Branch[]; users: User[]; departments: Branch[] }) {
   const eligibleUsers = users.filter((user) => (user.isApprover || user.isReviewer) && (item.branchId
     ? canApproveInBranch(user, item.branchId)
     : true));
-  return <div className="mt-6 space-y-5"><MemoTypeSettings item={item} branches={branches}/><ApproverOrder item={item} eligibleUsers={eligibleUsers} allUsers={users}/></div>;
+  return <div className="mt-6 space-y-5"><MemoTypeSettings item={item} branches={branches} departments={departments}/><ApproverOrder item={item} eligibleUsers={eligibleUsers} allUsers={users}/></div>;
 }
 
 function Summary({ label, value }: { label: string; value: number }) {
   return <div><div className="text-xl font-extrabold text-slate-800 dark:text-slate-100">{value}</div><div className="text-[11px] font-semibold text-slate-500">{label}</div></div>;
 }
 
-function MemoTypeSettings({ item, branches }: { item: Item; branches: Branch[] }) {
+function DepartmentScope({ departments, departmentId }: { departments: Branch[]; departmentId?: string | null }) {
+  return <Field label="ขอบเขตแผนก"><select name="departmentId" defaultValue={departmentId ?? ''} className={inputClass}>
+    <option value="">ทุกแผนก</option>
+    {departmentId && !departments.some((department) => department.id === departmentId) && <option value={departmentId}>แผนกเดิม (ปิดใช้งาน)</option>}
+    {departments.map((department) => <option key={department.id} value={department.id}>{department.name} ({department.code})</option>)}
+  </select></Field>;
+}
+
+function MemoTypeSettings({ item, branches, departments }: { item: Item; branches: Branch[]; departments: Branch[] }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -115,7 +125,7 @@ function MemoTypeSettings({ item, branches }: { item: Item; branches: Branch[] }
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: data.get('name'), code: data.get('code'), description: data.get('description') || null,
-        branchId: data.get('branchId') || null, sendPdfToIt: data.get('sendPdfToIt') === 'on',
+        branchId: data.get('branchId') || null, departmentId: data.get('departmentId') || null, sendPdfToIt: data.get('sendPdfToIt') === 'on',
         isActive: data.get('isActive') === 'on',
       }),
     });
@@ -125,7 +135,7 @@ function MemoTypeSettings({ item, branches }: { item: Item; branches: Branch[] }
     setMessage({ type: 'success', text: 'บันทึกข้อมูล Memo Type แล้ว' });
     router.refresh();
   };
-  return <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950"><FileType2 className="h-5 w-5"/></span><div><h2 className="font-bold">ข้อมูล Memo Type</h2><p className="text-xs text-slate-500">ชื่อ รหัส สถานะ และขอบเขตสาขา</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label="ชื่อประเภท Memo" required><input required name="name" defaultValue={item.name} className={inputClass}/></Field><Field label="รหัส" required><input required name="code" defaultValue={item.code} className={inputClass}/></Field><Field label="ขอบเขตสาขา"><select name="branchId" defaultValue={item.branchId ?? ''} className={inputClass}><option value="">ทุกสาขา</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></Field><Field label="รายละเอียด"><input name="description" defaultValue={item.description ?? ''} className={inputClass}/></Field></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>เปิดใช้งาน</label><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="sendPdfToIt" defaultChecked={item.sendPdfToIt} className="h-4 w-4 accent-blue-600"/><Mail className="h-4 w-4 text-slate-400"/>ส่ง PDF ให้ IT</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.text}</span>}<button disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}</button></div></div></form>;
+  return <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950"><FileType2 className="h-5 w-5"/></span><div><h2 className="font-bold">ข้อมูล Memo Type</h2><p className="text-xs text-slate-500">ชื่อ รหัส สถานะ และขอบเขตสาขา</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label="ชื่อประเภท Memo" required><input required name="name" defaultValue={item.name} className={inputClass}/></Field><Field label="รหัส" required><input required name="code" defaultValue={item.code} className={inputClass}/></Field><Field label="ขอบเขตสาขา"><select name="branchId" defaultValue={item.branchId ?? ''} className={inputClass}><option value="">ทุกสาขา</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></Field><DepartmentScope departments={departments} departmentId={item.departmentId}/><Field label="รายละเอียด"><input name="description" defaultValue={item.description ?? ''} className={inputClass}/></Field></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>เปิดใช้งาน</label><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="sendPdfToIt" defaultChecked={item.sendPdfToIt} className="h-4 w-4 accent-blue-600"/><Mail className="h-4 w-4 text-slate-400"/>ส่ง PDF ให้ IT</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.text}</span>}<button disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}</button></div></div></form>;
 }
 
 function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligibleUsers: User[]; allUsers: User[] }) {

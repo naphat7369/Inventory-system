@@ -359,6 +359,7 @@ model Department {
   hodId             String?
   hod               User?                  @relation("DepartmentHod", fields: [hodId], references: [id], onDelete: SetNull)
   approvalTemplates ApprovalTemplate[]
+  memoTypes         MemoType[]
   branchConfigs     BranchDepartment[]
   documentSequences MemoDocumentSequence[]
   createdAt         DateTime               @default(now())
@@ -493,6 +494,8 @@ model MemoType {
   description       String?
   isActive          Boolean                    @default(true)
   sendPdfToIt       Boolean                    @default(false)
+  departmentId      String?
+  department        Department?                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   branchId          String?
   branch            Branch?                    @relation(fields: [branchId], references: [id], onDelete: SetNull)
   requiredApprovers MemoTypeRequiredApprover[]
@@ -502,6 +505,7 @@ model MemoType {
   updatedAt         DateTime                   @updatedAt
 
   @@index([branchId, isActive])
+  @@index([departmentId, isActive])
 }
 
 model MemoTypeRequiredApprover {

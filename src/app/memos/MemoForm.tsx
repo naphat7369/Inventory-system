@@ -110,6 +110,7 @@ export type DepartmentItem = {
 };
 
 export type MemoTypeItem = {
+  departmentId?: string | null;
   id: string;
   name: string;
   code: string;
@@ -206,7 +207,9 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const selectedDepartment = departments.find(d => d.id === departmentId);
   const [memoTypeId, setMemoTypeId] = useState(initialData?.memoTypeId || '');
   const skipApprovalHead = selectedDepartment?.skipApprovalHead;
-  const availableMemoTypes = memoTypes.filter((type) => !type.branchId || type.branchId === selectedDepartment?.branchId);
+  const availableMemoTypes = memoTypes.filter((type) =>
+    (!type.branchId || type.branchId === selectedDepartment?.branchId) && (!type.departmentId || type.departmentId === departmentId),
+  );
   const approverOptions: SearchableSelectOption[] = approvers.map((approver) => ({
     value: approver.id,
     label: `${userDisplayName(approver)}${approver.position ? ` — ${approver.position}` : ''}${approver.isAllBranches ? ' (ทุกสาขา)' : approver.branch ? ` (${approver.branch.code})` : ''}`,
@@ -363,11 +366,11 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     }
   };
 
-  const resetToManualSignatures = () => {
+  const resetToManualSignatures = (keepHead = !skipApprovalHead) => {
     setSignatures((current) => {
       const systemSignatures = current.filter((signature, index) => {
         if (index === 0 || signature.source === 'CREATOR') return true;
-        if (skipApprovalHead) return false;
+        if (!keepHead) return false;
         if (signature.source === 'HOD' || signature.source === 'GM_FALLBACK') return true;
         return signature.sources?.some((source) => source.source === 'HOD' || source.source === 'GM_FALLBACK') ?? false;
       });
@@ -401,12 +404,15 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     handleChange();
     const dept = departments.find(d => d.id === newDeptId);
     const selectedType = memoTypes.find((type) => type.id === memoTypeId);
-    if (selectedType?.branchId && selectedType.branchId !== dept?.branchId) {
+    if ((selectedType?.branchId && selectedType.branchId !== dept?.branchId)
+      || (selectedType?.departmentId && selectedType.departmentId !== newDeptId)) {
       approvalPreviewRequestRef.current += 1;
       setIsLoadingApprovalSignatures(false);
       setMemoTypeId('');
+      setApprovalSignatureError('');
       setApprovalSignatureSource(null);
       setApprovalWorkflow([]);
+      resetToManualSignatures(false);
     } else if (memoTypeId) {
       void applyApprovalSignatures(memoTypeId, newDeptId);
     }

@@ -96,18 +96,30 @@ export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actor
   return config;
 }
 
-export async function createMemoType(prisma: PrismaClient, actorId: string, input: { name: string; code: string; description?: string | null; branchId?: string | null; sendPdfToIt: boolean }) {
+async function validateMemoTypeDepartment(prisma: PrismaClient, departmentId?: string | null, branchId?: string | null) {
+  if (!departmentId) return;
+  if (!(await prisma.department.findFirst({ where: { id: departmentId, isActive: true } }))) throw new EDocumentsError('DEPARTMENT_NOT_FOUND', 'ไม่พบแผนกที่เปิดใช้งาน');
+  if (branchId && !(await prisma.branchDepartment.findFirst({ where: { branchId, departmentId, isActive: true } }))) {
+    throw new EDocumentsError('DEPARTMENT_WRONG_BRANCH', 'แผนกนี้ไม่ได้เปิดใช้งานในสาขาที่เลือก');
+  }
+}
+
+export async function createMemoType(prisma: PrismaClient, actorId: string, input: { name: string; code: string; description?: string | null; branchId?: string | null; departmentId?: string | null; sendPdfToIt: boolean }) {
   await requireAdmin(prisma, actorId);
   if (input.branchId && !(await prisma.branch.findUnique({ where: { id: input.branchId } }))) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขา');
+  await validateMemoTypeDepartment(prisma, input.departmentId, input.branchId);
   const memoType = await prisma.memoType.create({ data: { ...input, code: input.code.toUpperCase() } });
   await audit(prisma, actorId, 'CREATED', 'MEMO_TYPE', memoType.id, null, memoType);
   return memoType;
 }
 
-export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: { name?: string; code?: string; description?: string | null; branchId?: string | null; sendPdfToIt?: boolean; isActive?: boolean }) {
+export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: { name?: string; code?: string; description?: string | null; branchId?: string | null; departmentId?: string | null; sendPdfToIt?: boolean; isActive?: boolean }) {
   await requireAdmin(prisma, actorId);
   const existing = await prisma.memoType.findUnique({ where: { id: memoTypeId } });
   if (!existing) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
+  if (input.departmentId !== undefined || input.branchId !== undefined) {
+    await validateMemoTypeDepartment(prisma, input.departmentId === undefined ? existing.departmentId : input.departmentId, input.branchId === undefined ? existing.branchId : input.branchId);
+  }
   const memoType = await prisma.memoType.update({ where: { id: memoTypeId }, data: { ...input, ...(input.code ? { code: input.code.toUpperCase() } : {}) } });
   await audit(prisma, actorId, 'UPDATED', 'MEMO_TYPE', memoType.id, existing, memoType);
   return memoType;

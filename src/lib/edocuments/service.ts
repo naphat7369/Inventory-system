@@ -64,6 +64,9 @@ export async function submitMemo(prisma: PrismaClient, input: {
       include: { hod: true },
     });
     if (!branchDepartment?.isActive) throw new EDocumentsError('DEPARTMENT_WRONG_BRANCH', 'แผนกนี้ไม่ได้เปิดใช้งานในสาขาของ Memo');
+    if (memo.memoType?.departmentId && memo.memoType.departmentId !== memo.departmentId) {
+      throw new EDocumentsError('MEMO_TYPE_WRONG_DEPARTMENT', 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้');
+    }
     if (memo.memoType?.branchId && memo.memoType.branchId !== branch.id) {
       throw new EDocumentsError('MEMO_TYPE_WRONG_BRANCH', 'Memo Type นี้ไม่สามารถใช้กับสาขาของผู้สร้างได้');
     }

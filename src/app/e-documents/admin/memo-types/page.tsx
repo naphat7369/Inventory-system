@@ -9,10 +9,11 @@ export default async function MemoTypesPage() {
   const session = await getSession();
   if (session?.role !== 'ADMIN') redirect('/');
 
-  const [memoTypes, branches] = await Promise.all([
+  const [memoTypes, branches, departments] = await Promise.all([
     prisma.memoType.findMany({
       include: {
         branch: { select: { name: true, code: true } },
+        department: { select: { name: true } },
         _count: { select: { requiredApprovers: true, filterPermissions: true, memos: true } },
       },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
@@ -22,6 +23,7 @@ export default async function MemoTypesPage() {
       orderBy: { name: 'asc' },
       select: { id: true, name: true, code: true },
     }),
+    prisma.department.findMany({ where: { isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, code: true } }),
   ]);
 
   return (
@@ -34,7 +36,7 @@ export default async function MemoTypesPage() {
           <h1 className="mt-1 text-3xl font-bold">ประเภท Memo และผู้อนุมัติบังคับ</h1>
           <p className="mt-2 max-w-2xl text-sm text-blue-100">สร้างประเภทเอกสาร กำหนดขอบเขตสาขา และจัดลำดับ Required Approvers ที่จะถูกบันทึกใน Approval Snapshot</p>
         </header>
-        <MemoTypesClient memoTypes={memoTypes} branches={branches} />
+        <MemoTypesClient memoTypes={memoTypes} branches={branches} departments={departments} />
       </div>
     </main>
   );

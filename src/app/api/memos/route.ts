@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     }
 
     let finalBranchId: string | null = currentUser.branchId ?? department.branchId ?? null;
-    let selectedMemoType: { branchId: string | null; requiredApprovers: Array<{ approverId: string; stepType: string; approver: { branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[] } }> } | null = null;
+    let selectedMemoType: { departmentId: string | null; branchId: string | null; requiredApprovers: Array<{ approverId: string; stepType: string; approver: { branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[] } }> } | null = null;
     if (memoTypeId) {
       selectedMemoType = await prisma.memoType.findFirst({
         where: { id: memoTypeId, isActive: true },
@@ -161,6 +161,9 @@ export async function POST(request: Request) {
       if (!selectedMemoType || (selectedMemoType.branchId && selectedMemoType.branchId !== finalBranchId)) {
         return NextResponse.json({ error: 'Memo Type is inactive or unavailable for this branch' }, { status: 400 });
       }
+    }
+    if (selectedMemoType?.departmentId && selectedMemoType.departmentId !== finalDepartmentId) {
+      return NextResponse.json({ error: 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้' }, { status: 400 });
     }
     const branchDepartment = finalBranchId ? await prisma.branchDepartment.findUnique({
       where: { branchId_departmentId: { branchId: finalBranchId, departmentId: finalDepartmentId } },

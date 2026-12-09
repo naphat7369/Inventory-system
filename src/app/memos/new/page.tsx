@@ -55,7 +55,7 @@ export default async function NewMemoPage() {
     prisma.department.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } }, orderBy: { name: 'asc' } }),
     prisma.memoType.findMany({
       where: { isActive: true }, orderBy: { name: 'asc' },
-      select: { id: true, name: true, code: true, branchId: true },
+      select: { id: true, name: true, code: true, branchId: true, departmentId: true },
     }),
     prisma.user.findMany({
       where: { isActive: true, isApprover: true },

@@ -39,6 +39,9 @@ export async function GET(request: Request) {
       include: { hod: true, branch: { include: { generalManager: true } } },
     });
     if (!branchDepartment?.isActive || !branchDepartment.branch.isActive) throw new EDocumentsError('BRANCH_REQUIRED', 'Department ไม่ได้เปิดใช้งานใน Branch นี้');
+    if (memoType?.departmentId && memoType.departmentId !== departmentId) {
+      throw new EDocumentsError('MEMO_TYPE_WRONG_DEPARTMENT', 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้');
+    }
     if (!memoType || (memoType.branchId && memoType.branchId !== branchId)) {
       throw new EDocumentsError('MEMO_TYPE_WRONG_BRANCH', 'Memo Type นี้ไม่สามารถใช้กับ Branch ของ Department ที่เลือกได้');
     }

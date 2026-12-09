@@ -41,10 +41,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     try {
       const chain = buildApprovalChain({
         creatorId: String(session.id), branchId: branch.id,
+        skipApprovalHead: branchDepartment.skipApprovalHead,
         hod: branchDepartment.hod,
         gmFallback: branch.generalManager,
         userAdded: memo.signatures
-          .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver)
+          .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver
+            && !(branchDepartment.skipApprovalHead && memo.memoType?.requiredApprovers.some((rule) => rule.approverId === signature.approverId)))
           .map((signature) => ({
             approver: signature.approver!, source: 'USER_ADDED', referenceId: signature.id,
           })),

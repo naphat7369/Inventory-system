@@ -47,6 +47,7 @@ export class ApprovalRuleError extends Error {
 export type BuildApprovalChainInput = {
   creatorId: string;
   branchId: string;
+  skipApprovalHead?: boolean;
   hod?: ApproverCandidate | null;
   gmFallback?: ApproverCandidate | null;
   template?: CandidateWithSource[];
@@ -88,7 +89,7 @@ export function buildApprovalChain(input: BuildApprovalChainInput): ApprovalChai
       ? { approver: input.gmFallback, source: 'GM_FALLBACK' as const }
       : null;
 
-  if (!head) {
+  if (!head && !input.skipApprovalHead) {
     if (creatorIsHod) {
       throw new ApprovalRuleError(
         'GM_REQUIRED_FOR_HOD_CREATOR',
@@ -99,7 +100,7 @@ export function buildApprovalChain(input: BuildApprovalChainInput): ApprovalChai
   }
 
   const candidates: CandidateWithSource[] = [
-    head,
+    ...(head && !input.skipApprovalHead ? [head] : []),
     ...(input.template ?? []),
     ...(input.userAdded ?? []),
     ...(input.required ?? []),

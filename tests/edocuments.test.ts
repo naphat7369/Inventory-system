@@ -106,6 +106,19 @@ test('HOD creator is replaced by the branch GM as the approval head', () => {
   assert.equal(chain[0].status, 'PENDING');
 });
 
+test('optional approval head starts with the configured reviewer and skips HOD and GM', () => {
+  const chain = buildApprovalChain({
+    creatorId: 'creator', branchId: 'b1', skipApprovalHead: true,
+    hod: user('hod'), gmFallback: user('gm'),
+    required: [
+      { approver: user('reviewer', { isApprover: false, isReviewer: true }), source: 'MEMO_TYPE_REQUIRED', stepType: 'REVIEWER' },
+      { approver: user('approver'), source: 'MEMO_TYPE_REQUIRED' },
+    ],
+  });
+  assert.deepEqual(chain.map((step) => [step.approverId, step.status]), [['reviewer', 'PENDING'], ['approver', 'WAITING']]);
+  assert.throws(() => buildApprovalChain({ creatorId: 'creator', branchId: 'b1', skipApprovalHead: true }), ApprovalRuleError);
+});
+
 test('HOD creator requires a configured branch GM', () => {
   assert.throws(() => buildApprovalChain({ creatorId: 'hod', branchId: 'b1', hod: user('hod') }),
     (error: unknown) => error instanceof ApprovalRuleError && error.code === 'GM_REQUIRED_FOR_HOD_CREATOR');

@@ -44,9 +44,10 @@ export async function GET(request: Request) {
     }
 
     try {
-      const chain = buildApprovalChain({
+      const chain = branchDepartment.skipApprovalHead && memoType.requiredApprovers.length === 0 ? [] : buildApprovalChain({
         creatorId: creator.id,
         branchId,
+        skipApprovalHead: branchDepartment.skipApprovalHead,
         hod: branchDepartment.hod,
         gmFallback: branchDepartment.branch.generalManager,
         required: memoType.requiredApprovers.map((rule) => ({

@@ -75,7 +75,7 @@ export async function updateUserApprovalConfig(prisma: PrismaClient, actorId: st
   });
 }
 
-export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actorId: string, departmentId: string, input: { branchId: string; hodId: string | null }) {
+export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actorId: string, departmentId: string, input: { branchId: string; hodId: string | null; skipApprovalHead?: boolean }) {
   await requireAdmin(prisma, actorId);
   const existing = await prisma.department.findUnique({ where: { id: departmentId } });
   if (!existing) throw new EDocumentsError('DEPARTMENT_NOT_FOUND', 'ไม่พบแผนก', 404);
@@ -88,8 +88,8 @@ export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actor
   const previous = await prisma.branchDepartment.findUnique({ where: { branchId_departmentId: { branchId: input.branchId, departmentId } } });
   const config = await prisma.branchDepartment.upsert({
     where: { branchId_departmentId: { branchId: input.branchId, departmentId } },
-    create: { branchId: input.branchId, departmentId, hodId: input.hodId, isActive: true },
-    update: { hodId: input.hodId, isActive: true },
+    create: { branchId: input.branchId, departmentId, hodId: input.hodId, skipApprovalHead: input.skipApprovalHead, isActive: true },
+    update: { hodId: input.hodId, skipApprovalHead: input.skipApprovalHead, isActive: true },
     include: { department: true },
   });
   await audit(prisma, actorId, 'UPDATED_APPROVAL_CONFIG', 'BRANCH_DEPARTMENT', config.id, previous, config);

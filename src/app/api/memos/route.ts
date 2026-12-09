@@ -172,7 +172,7 @@ export async function POST(request: Request) {
     const signatureRuleError = validateRequiredMemoSignatures({
       signatures: signatures ?? [],
       creatorId: currentUser.id,
-      headApproverId,
+      headApproverId: branchDepartment?.skipApprovalHead ? null : headApproverId,
       requiredApproverIds: selectedMemoType?.requiredApprovers?.filter((item) => item.stepType !== 'REVIEWER').map((item) => item.approverId) ?? [],
     });
     if (signatureRuleError) return NextResponse.json({ error: signatureRuleError }, { status: 400 });

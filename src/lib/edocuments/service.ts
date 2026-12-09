@@ -108,7 +108,8 @@ export async function submitMemo(prisma: PrismaClient, input: {
       );
     }
     const manualApprovers: CandidateWithSource[] = memo.signatures
-      .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver)
+      .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver
+        && !(branchDepartment.skipApprovalHead && memo.memoType?.requiredApprovers.some((rule) => rule.approverId === signature.approverId)))
       .map((signature) => ({
         approver: signature.approver!,
         source: 'USER_ADDED' as const,
@@ -120,6 +121,7 @@ export async function submitMemo(prisma: PrismaClient, input: {
       chain = buildApprovalChain({
         creatorId: input.actorId,
         branchId: branch.id,
+        skipApprovalHead: branchDepartment.skipApprovalHead,
         hod: branchDepartment.hod,
         gmFallback: branch.generalManager,
         template: template?.items.map((item) => mapped(item.approverId, 'TEMPLATE', template.id)),

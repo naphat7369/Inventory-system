@@ -88,6 +88,7 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
           return {
             ...department,
             branchId: effectiveBranchId,
+            skipApprovalHead: branchDepartment?.skipApprovalHead,
             hodId: creatorIsHod ? gmFallbackId : configuredHodId ?? gmFallbackId,
             headApproverSource: creatorIsHod
               ? (gmFallbackId ? 'GM_FALLBACK' as const : null)

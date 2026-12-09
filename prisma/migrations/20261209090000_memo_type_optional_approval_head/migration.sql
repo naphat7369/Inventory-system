@@ -1,0 +1,1 @@
+ALTER TABLE "MemoType" ADD COLUMN "skipApprovalHead" BOOLEAN NOT NULL DEFAULT false;

@@ -105,6 +105,7 @@ export type DepartmentItem = {
   logoAssetId?: string | null;
   branchId?: string | null;
   hodId?: string | null;
+  skipApprovalHead?: boolean;
   headApproverSource?: 'HOD' | 'GM_FALLBACK' | null;
 };
 
@@ -204,6 +205,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const [departmentId, setDepartmentId] = useState(defaultDeptId);
   const selectedDepartment = departments.find(d => d.id === departmentId);
   const [memoTypeId, setMemoTypeId] = useState(initialData?.memoTypeId || '');
+  const skipApprovalHead = selectedDepartment?.skipApprovalHead;
   const availableMemoTypes = memoTypes.filter((type) => !type.branchId || type.branchId === selectedDepartment?.branchId);
   const approverOptions: SearchableSelectOption[] = approvers.map((approver) => ({
     value: approver.id,
@@ -225,7 +227,9 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       ? new Date(initialData.documentDate).toISOString().split('T')[0] 
       : new Date().toISOString().split('T')[0]
   );
-  const [recipient, setRecipient] = useState(initialData?.recipient || '');
+  const [recipients, setRecipients] = useState(() =>
+    (initialData?.recipient ?? '').split(/\r?\n/).map((name) => name.trim()).filter(Boolean),
+  );
   const [sender] = useState(initialData?.sender || userDisplayName(currentUser));
   const [subject, setSubject] = useState(initialData?.subject || '');
   const [reference, setReference] = useState(initialData?.reference || '');
@@ -248,7 +252,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
           if (index === 0) {
             return { ...signature, approverId: currentUser.id, name: userDisplayName(currentUser), position: currentUser.position, source: 'CREATOR' };
           }
-          if (index === 1 && hod) {
+          if (index === 1 && hod && !skipApprovalHead) {
             return { ...signature, approverId: hod.id, name: userDisplayName(hod), position: hod.position, source: initialHeadSource };
           }
           return signature;
@@ -257,6 +261,12 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
   // Auto-update HOD signature when department changes
   useEffect(() => {
+    if (skipApprovalHead) {
+      setSignatures((previous) => previous
+        .filter((signature) => signature.source !== 'HOD' && signature.source !== 'GM_FALLBACK')
+        .map((signature, sortOrder) => ({ ...signature, sortOrder })));
+      return;
+    }
     const currentDept = departments.find(d => d.id === departmentId);
     const newHod = approvers.find(a => a.id === currentDept?.hodId);
     const headSource = currentDept?.headApproverSource ?? 'HOD';
@@ -276,11 +286,11 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       else newSigs.splice(1, 0, hodSignature);
       return newSigs.map((signature, index) => ({ ...signature, sortOrder: index }));
     });
-  }, [departmentId, departments, approvers]);
+  }, [departmentId, departments, approvers, skipApprovalHead]);
 
   const lockedSignatureReason = (signature: Signature, index: number) => {
     if (index === 0 || signature.source === 'CREATOR' || signature.role === 'นำเสนอโดย') return 'ผู้จัดทำ Memo';
-    if (signature.source === 'HOD' || signature.source === 'GM_FALLBACK' || signature.approverId === selectedDepartment?.hodId) return 'HOD/GM สำรอง';
+    if (!skipApprovalHead && (signature.source === 'HOD' || signature.source === 'GM_FALLBACK' || signature.approverId === selectedDepartment?.hodId)) return 'HOD/GM สำรอง';
     if (signature.source === 'MEMO_TYPE_REQUIRED' || signature.sources?.some((item) => item.source === 'MEMO_TYPE_REQUIRED')) return 'ผู้อนุมัติบังคับ';
     return null;
   };
@@ -357,6 +367,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     setSignatures((current) => {
       const systemSignatures = current.filter((signature, index) => {
         if (index === 0 || signature.source === 'CREATOR') return true;
+        if (skipApprovalHead) return false;
         if (signature.source === 'HOD' || signature.source === 'GM_FALLBACK') return true;
         return signature.sources?.some((source) => source.source === 'HOD' || source.source === 'GM_FALLBACK') ?? false;
       });
@@ -578,6 +589,10 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const handleSubmit = async (e: React.FormEvent, _isPreview: boolean = false) => {
     e.preventDefault();
     if (isCancelled) return;
+    if (recipients.length === 0) {
+      alert('กรุณาเลือกผู้รับ Memo อย่างน้อย 1 คน');
+      return;
+    }
     
     setLoading(true);
 
@@ -587,14 +602,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
         memoTypeId: memoTypeId || null,
         subHeader: subHeader.trim().toLocaleUpperCase('en-US'),
         documentDate,
-        recipient,
+        recipient: recipients.join('\n'),
         sender,
         subject,
         reference: reference || null,
         carbonCopy: carbonCopy || null,
         content,
         remark: remark.trim() || null,
-        signatures: signatures.filter(s => s.role.trim() !== '')
+        signatures: signatures.filter((signature) => signature.role.trim() && (signature.name?.trim() || signature.approverId)),
       };
 
       const url = isEdit && initialData?.id ? `/api/memos/${initialData.id}` : '/api/memos';
@@ -869,18 +884,29 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               To (เรียน) <span className="text-red-500">*</span>
             </label>
+            {recipients.length > 0 && (
+              <ul className="mb-2 flex flex-wrap gap-2">
+                {recipients.map((name, index) => (
+                  <li key={`${name}-${index}`} className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-sm dark:bg-slate-800">
+                    {name}
+                    {!isCancelled && <button type="button" aria-label={`นำ ${name} ออกจากผู้รับ`} onClick={() => {
+                      setRecipients((names) => names.filter((_, i) => i !== index));
+                      handleChange();
+                    }}><X size={14} /></button>}
+                  </li>
+                ))}
+              </ul>
+            )}
             <SearchableSelect
-              value={recipient}
-              onChange={(value) => { setRecipient(value); handleChange(); }}
-              options={[
-                ...(recipient && !approvers.some((approver) => userDisplayName(approver) === recipient)
-                  ? [{ value: recipient, label: `${recipient} (ข้อมูลเดิม)`, searchText: recipient }]
-                  : []),
-                ...recipientOptions,
-              ]}
+              value=""
+              onChange={(value) => {
+                if (!value) return;
+                setRecipients((names) => names.includes(value) ? names : [...names, value]);
+                handleChange();
+              }}
+              options={recipientOptions.filter((option) => !recipients.includes(option.value))}
               placeholder="ค้นหาชื่อ ตำแหน่ง หรือสาขา..."
-              ariaLabel="ค้นหาและเลือกผู้รับหรือผู้อนุมัติ"
-              required
+              ariaLabel="ค้นหาและเพิ่มผู้รับ Memo"
               disabled={isCancelled}
             />
           </div>

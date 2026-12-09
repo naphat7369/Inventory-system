@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Maximize, Minimize, RotateCcw, RotateCw, Scan, ZoomIn, ZoomOut } from 'lucide-react';
 
 type Attachment = {
   id: string;
@@ -10,7 +11,8 @@ type Attachment = {
 
 type PdfViewport = { width: number; height: number };
 type PdfPage = {
-  getViewport: (options: { scale: number }) => PdfViewport;
+  rotate: number;
+  getViewport: (options: { scale: number; rotation?: number }) => PdfViewport;
   render: (options: {
     canvas: HTMLCanvasElement;
     canvasContext: CanvasRenderingContext2D;
@@ -25,7 +27,16 @@ type PdfDocument = {
 
 export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef({ rotation: 0, zoom: 100 });
+  const scheduleRenderRef = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(100);
+
+  useEffect(() => {
+    viewRef.current = { rotation, zoom };
+    scheduleRenderRef.current?.();
+  }, [rotation, zoom]);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,31 +44,37 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
     let resizeObserver: ResizeObserver | null = null;
     let resizeFrame = 0;
     let renderVersion = 0;
-    let lastWidth = 0;
+    let lastRenderKey = '';
 
     async function renderPages() {
       const container = containerRef.current;
       if (!container || !document || cancelled) return;
       const availableWidth = Math.floor(container.clientWidth);
-      if (availableWidth < 1 || availableWidth === lastWidth) return;
-      lastWidth = availableWidth;
+      const { rotation, zoom } = viewRef.current;
+      const renderKey = `${availableWidth}:${rotation}:${zoom}`;
+      if (availableWidth < 1 || renderKey === lastRenderKey) return;
+      lastRenderKey = renderKey;
       const currentVersion = ++renderVersion;
       const fragment = window.document.createDocumentFragment();
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
       for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
         const page = await document.getPage(pageNumber);
-        const originalViewport = page.getViewport({ scale: 1 });
-        const cssScale = availableWidth / originalViewport.width;
-        const renderViewport = page.getViewport({ scale: cssScale * pixelRatio });
+        if (cancelled || currentVersion !== renderVersion) return;
+        const pageRotation = (page.rotate + rotation + 360) % 360;
+        const originalViewport = page.getViewport({ scale: 1, rotation: pageRotation });
+        const cssWidth = Math.max(1, Math.floor(availableWidth * zoom / 100));
+        const cssScale = cssWidth / originalViewport.width;
+        const renderScale = Math.min(cssScale * pixelRatio, 4096 / Math.max(originalViewport.width, originalViewport.height));
+        const renderViewport = page.getViewport({ scale: renderScale, rotation: pageRotation });
         const canvas = window.document.createElement('canvas');
         const context = canvas.getContext('2d', { alpha: false });
         if (!context) throw new Error('Canvas is unavailable');
         canvas.width = Math.ceil(renderViewport.width);
         canvas.height = Math.ceil(renderViewport.height);
-        canvas.style.width = `${availableWidth}px`;
+        canvas.style.width = `${cssWidth}px`;
         canvas.style.height = `${Math.ceil(originalViewport.height * cssScale)}px`;
-        canvas.className = 'block h-auto max-w-full bg-white shadow-sm';
+        canvas.className = 'block max-w-none bg-white shadow-sm';
         canvas.setAttribute('aria-label', `${fileName} หน้า ${pageNumber}`);
         await page.render({ canvas, canvasContext: context, viewport: renderViewport }).promise;
         if (cancelled || currentVersion !== renderVersion) return;
@@ -70,6 +87,19 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
       }
     }
 
+    function scheduleRender() {
+      window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = window.requestAnimationFrame(() => {
+        void renderPages().catch(() => {
+          if (!cancelled) {
+            lastRenderKey = '';
+            setStatus('error');
+          }
+        });
+      });
+    }
+    scheduleRenderRef.current = scheduleRender;
+
     async function loadDocument() {
       try {
         const [response, pdfjs] = await Promise.all([
@@ -80,12 +110,13 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
         pdfjs.GlobalWorkerOptions.workerSrc = '/api/pdf-worker';
         const bytes = new Uint8Array(await response.arrayBuffer());
         document = await pdfjs.getDocument({ data: bytes }).promise as PdfDocument;
-        if (cancelled) return;
+        if (cancelled) {
+          void document.destroy();
+          return;
+        }
         await renderPages();
-        resizeObserver = new ResizeObserver(() => {
-          window.cancelAnimationFrame(resizeFrame);
-          resizeFrame = window.requestAnimationFrame(() => void renderPages());
-        });
+        if (cancelled) return;
+        resizeObserver = new ResizeObserver(scheduleRender);
         if (containerRef.current) resizeObserver.observe(containerRef.current);
       } catch {
         if (!cancelled) setStatus('error');
@@ -95,6 +126,7 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
     void loadDocument();
     return () => {
       cancelled = true;
+      scheduleRenderRef.current = null;
       renderVersion += 1;
       window.cancelAnimationFrame(resizeFrame);
       resizeObserver?.disconnect();
@@ -103,10 +135,113 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
   }, [fileName, url]);
 
   return (
-    <div className="relative w-full">
+    <div data-document-view className="relative w-full min-w-0 fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950">
+      {status === 'ready' && (
+        <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
+      )}
       {status === 'loading' && <div className="grid min-h-48 place-items-center bg-white text-sm text-slate-500">กำลังแสดง PDF…</div>}
       {status === 'error' && <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-rose-600">ไม่สามารถแสดง PDF นี้ได้</div>}
-      <div ref={containerRef} className={`w-full space-y-4 ${status !== 'ready' ? 'absolute inset-x-0 top-0 invisible' : ''}`} />
+      <div ref={containerRef} className={`w-full space-y-4 overflow-x-auto ${status !== 'ready' ? 'absolute inset-x-0 top-0 invisible' : ''}`} />
+    </div>
+  );
+}
+
+export function DocumentViewToolbar({ zoom, setZoom, setRotation }: {
+  zoom: number;
+  setZoom: React.Dispatch<React.SetStateAction<number>>;
+  setRotation: React.Dispatch<React.SetStateAction<number>>;
+}) {
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setExpanded(document.fullscreenElement === toolbarRef.current?.closest('[data-document-view]'));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  async function toggleFullscreen() {
+    const viewer = toolbarRef.current?.closest<HTMLElement>('[data-document-view]');
+    if (!viewer) return;
+    try {
+      if (document.fullscreenElement === viewer) await document.exitFullscreen();
+      else if (viewer.requestFullscreen) await viewer.requestFullscreen();
+      else setZoom((value) => value < 200 ? 200 : 100);
+    } catch {
+      setZoom((value) => value < 200 ? 200 : 100);
+    }
+  }
+
+  return (
+    <div ref={toolbarRef} role="group" aria-label="เครื่องมือดูเอกสาร" className="z-10 mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-sm print:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+    <PdfTool label="หมุนซ้าย 90°" icon={RotateCcw} onClick={() => setRotation((value) => (value + 270) % 360)} />
+    <PdfTool label="หมุนขวา 90°" icon={RotateCw} onClick={() => setRotation((value) => (value + 90) % 360)} />
+    <PdfTool label="ซูมออก" icon={ZoomOut} disabled={zoom <= 50} onClick={() => setZoom((value) => value - 25)} />
+    <output className="min-w-12 text-center text-xs tabular-nums" aria-label="ระดับซูม">{zoom}%</output>
+    <PdfTool label="ซูมเข้า" icon={ZoomIn} disabled={zoom >= 200} onClick={() => setZoom((value) => value + 25)} />
+    <PdfTool label="พอดีหน้าจอ" icon={Scan} disabled={zoom === 100} onClick={() => setZoom(100)} />
+    <PdfTool label={expanded ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'} icon={expanded ? Minimize : Maximize} onClick={() => void toggleFullscreen()} />
+    </div>
+  );
+}
+
+function PdfTool({ label, icon: Icon, onClick, disabled }: {
+  label: string;
+  icon: typeof ZoomIn;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={onClick} disabled={disabled}
+      className="rounded-md p-2 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 dark:hover:bg-slate-800">
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  );
+}
+
+function RotatableAttachment({ children }: { children: React.ReactNode }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(100);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    if (!viewport || !content) return;
+    const measure = () => setSize({ width: viewport.clientWidth, height: content.offsetHeight });
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+
+  const sideways = rotation % 180 !== 0;
+  const width = sideways ? size.height : size.width;
+  const height = sideways ? size.width : size.height;
+  const scale = (width > 0 ? Math.min(1, size.width / width) : 1) * zoom / 100;
+  const transformed = Boolean(size.width && size.height && (rotation !== 0 || zoom !== 100));
+
+  return (
+    <div data-document-view className="fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950">
+      <div className="print:hidden">
+        <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
+      </div>
+      <div ref={viewportRef} className="w-full overflow-x-auto print:overflow-visible">
+        <div className="relative mx-auto print:!h-auto print:!w-full"
+          style={transformed ? { width: Math.ceil(width * scale), height: Math.ceil(height * scale) } : undefined}>
+          <div ref={contentRef} className="print:!static print:!w-full print:!transform-none"
+            style={transformed ? {
+              position: 'absolute', top: '50%', left: '50%', width: size.width,
+              transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`,
+            } : undefined}>
+            {children}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -149,10 +284,16 @@ export function AttachmentDocumentPreview({ memoId, attachments }: { memoId: str
           <div key={attachment.id} className="w-full min-w-0 bg-white dark:bg-slate-950">
             {isPdf && <PdfPages url={`${baseUrl}?view=1`} fileName={attachment.fileName} />}
             {isImage && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`${baseUrl}?view=1`} alt={attachment.fileName} loading="lazy" className="block h-auto w-full bg-white object-contain" />
+              <RotatableAttachment>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`${baseUrl}?view=1`} alt={attachment.fileName} loading="lazy" className="block h-auto w-full bg-white object-contain" />
+              </RotatableAttachment>
             )}
-            {isOffice && <OfficeDocument url={`${baseUrl}?preview=html`} fileName={attachment.fileName} />}
+            {isOffice && (
+              <RotatableAttachment>
+                <OfficeDocument url={`${baseUrl}?preview=html`} fileName={attachment.fileName} />
+              </RotatableAttachment>
+            )}
             {!isPdf && !isImage && !isOffice && (
               <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-slate-600">ไฟล์ประเภทนี้ยังไม่รองรับการแสดงตัวอย่าง</div>
             )}

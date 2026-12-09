@@ -376,6 +376,7 @@ model BranchDepartment {
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   hodId        String?
+  skipApprovalHead Boolean @default(false)
   hod          User?      @relation("BranchDepartmentHod", fields: [hodId], references: [id], onDelete: SetNull)
   isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())

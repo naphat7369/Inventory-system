@@ -176,7 +176,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const signatureRuleError = validateRequiredMemoSignatures({
         signatures: data.signatures,
         creatorId: memoCreatorId,
-        headApproverId,
+        headApproverId: branchDepartment?.skipApprovalHead ? null : headApproverId,
         requiredApproverIds: memoType?.requiredApprovers.filter((item) => item.stepType !== 'REVIEWER').map((item) => item.approverId) ?? [],
       });
       if (signatureRuleError) return NextResponse.json({ error: signatureRuleError }, { status: 400 });

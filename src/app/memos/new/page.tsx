@@ -87,6 +87,7 @@ export default async function NewMemoPage() {
           return {
             ...department,
             branchId: effectiveBranchId,
+            skipApprovalHead: branchDept?.skipApprovalHead,
             hodId: creatorIsHod ? gmFallbackId : configuredHodId ?? gmFallbackId,
             headApproverSource: creatorIsHod
               ? (gmFallbackId ? 'GM_FALLBACK' as const : null)

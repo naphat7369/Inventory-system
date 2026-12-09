@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { cleanAndCropSignatureImage } from '@/lib/signature-image';
+import { DocumentViewToolbar } from './AttachmentDocumentPreview';
 
 const A4_WIDTH_PX = (210 / 25.4) * 96;
+const A4_HEIGHT_PX = (297 / 25.4) * 96;
 
 // ========================================================
 // TYPES & CONTENT BLOCK DEFINITION
@@ -135,12 +137,16 @@ export function MemoDocumentPagination({
 }: MemoDocumentPaginationProps) {
   const [pages, setPages] = useState<PageData[]>([]);
   const [isPaginating, setIsPaginating] = useState<boolean>(true);
-  const [previewScale, setPreviewScale] = useState(1);
-  const [scaledPreviewHeight, setScaledPreviewHeight] = useState<number | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(A4_WIDTH_PX);
+  const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(100);
+  const landscape = rotation % 180 !== 0;
+  const pageWidth = landscape ? A4_HEIGHT_PX : A4_WIDTH_PX;
+  const pageHeight = landscape ? A4_WIDTH_PX : A4_HEIGHT_PX;
+  const previewScale = Math.min(1, viewportWidth / pageWidth) * zoom / 100;
 
   // References for measurement
   const previewViewportRef = useRef<HTMLDivElement>(null);
-  const previewPageStackRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const dummy261mmRef = useRef<HTMLDivElement>(null);
   const page1HeaderRef = useRef<HTMLDivElement>(null);
@@ -152,18 +158,12 @@ export function MemoDocumentPagination({
     if (!viewport) return;
 
     const updatePreviewScale = () => {
-      const availableWidth = Math.max(0, viewport.clientWidth);
-      const nextScale = Math.min(1, availableWidth / A4_WIDTH_PX);
-      const validScale = Number.isFinite(nextScale) && nextScale > 0 ? nextScale : 1;
-      const naturalHeight = previewPageStackRef.current?.scrollHeight ?? 0;
-      setPreviewScale((current) => Math.abs(current - validScale) > 0.001 ? validScale : current);
-      setScaledPreviewHeight(naturalHeight > 0 && validScale < 1 ? naturalHeight * validScale : null);
+      if (viewport.clientWidth > 0) setViewportWidth(viewport.clientWidth);
     };
 
     updatePreviewScale();
     const observer = new ResizeObserver(updatePreviewScale);
     observer.observe(viewport);
-    if (previewPageStackRef.current) observer.observe(previewPageStackRef.current);
     window.addEventListener('orientationchange', updatePreviewScale);
     return () => {
       observer.disconnect();
@@ -490,7 +490,8 @@ export function MemoDocumentPagination({
 
   return (
     <div
-      className="memo-document-container w-full flex flex-col items-center"
+      data-document-view
+      className="memo-document-container w-full flex flex-col items-center fullscreen:overflow-auto fullscreen:bg-slate-100 fullscreen:p-4 dark:fullscreen:bg-slate-950"
       data-memo-pagination-ready={!isPaginating && pages.length > 0 ? 'true' : 'false'}
     >
       {/* Loading indicator while calculating pagination */}
@@ -507,26 +508,23 @@ export function MemoDocumentPagination({
       </div>
 
       {/* Rendered A4 Page Sheets */}
+      {!isPaginating && pages.length > 0 && (
+        <div className="w-full print:hidden">
+          <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
+        </div>
+      )}
       <div
         ref={previewViewportRef}
         className="memo-preview-viewport relative w-full min-w-0 print:block"
-        style={scaledPreviewHeight ? { height: `${scaledPreviewHeight}px` } : undefined}
       >
         <div
-          ref={previewPageStackRef}
-          className="memo-preview-page-stack mx-auto flex w-[210mm] flex-col items-center print:block"
-          style={previewScale < 1 ? {
-            position: 'absolute',
-            top: 0,
-            left: '50%',
-            marginLeft: `${-(A4_WIDTH_PX * previewScale) / 2}px`,
-            transform: `scale(${previewScale})`,
-            transformOrigin: 'top left',
-          } : undefined}
+          className="memo-preview-page-stack mx-auto flex flex-col items-center gap-6 print:block"
+          style={{ width: Math.floor(pageWidth * previewScale) }}
         >
           {pages.map((page) => (
+          <div key={page.pageNumber} className="memo-preview-sheet-frame relative"
+            style={{ width: Math.floor(pageWidth * previewScale), height: Math.ceil(pageHeight * previewScale) }}>
           <div
-            key={page.pageNumber}
             className="memo-page-sheet memo-document memo-paper bg-white shadow-xl print:shadow-none flex flex-col justify-start"
             style={{
               width: '210mm',
@@ -534,7 +532,10 @@ export function MemoDocumentPagination({
               maxHeight: '297mm',
               padding: '14mm 18mm 22mm 20mm',
               boxSizing: 'border-box',
-              position: 'relative',
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${previewScale})`,
               backgroundColor: '#ffffff',
               overflow: 'hidden',
             }}
@@ -586,7 +587,7 @@ export function MemoDocumentPagination({
                           เรียน
                         </td>
                         <td className="px-2.5 py-0.5" colSpan={3}>
-                          {memo.recipient}
+                          {memo.recipient.split(/\r?\n/).filter(Boolean).join(', ')}
                         </td>
                       </tr>
                       <tr className="border-b border-black">
@@ -679,6 +680,7 @@ export function MemoDocumentPagination({
               </div>
             )}
           </div>
+          </div>
           ))}
         </div>
       </div>
@@ -725,7 +727,7 @@ export function MemoDocumentPagination({
             <tbody>
               <tr className="border-b border-black">
                 <td className="border-r border-black px-2.5 py-0.5 font-bold w-20 text-center">เรียน</td>
-                <td className="px-2.5 py-0.5" colSpan={3}>{memo.recipient}</td>
+                <td className="px-2.5 py-0.5" colSpan={3}>{memo.recipient.split(/\r?\n/).filter(Boolean).join(', ')}</td>
               </tr>
               <tr className="border-b border-black">
                 <td className="border-r border-black px-2.5 py-0.5 font-bold text-center">จาก</td>
@@ -783,12 +785,10 @@ export function MemoDocumentPagination({
         /* Screen Presentation for A4 Sheets */
         @media screen {
           .memo-preview-viewport {
-            overflow: visible;
-            touch-action: pan-y pinch-zoom;
+            overflow-x: auto;
           }
 
           .memo-page-sheet {
-            margin-bottom: 24px;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
           }
         }
@@ -1058,6 +1058,10 @@ export function MemoDocumentPagination({
             height: auto !important;
           }
 
+          .memo-preview-sheet-frame {
+            display: contents !important;
+          }
+
           .memo-measurement-container {
             display: none !important;
           }
@@ -1068,6 +1072,10 @@ export function MemoDocumentPagination({
 
           /* Print Sheet Rules */
           .memo-page-sheet {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            transform: none !important;
             visibility: visible !important;
             width: 210mm !important;
             height: 296.5mm !important;
@@ -1087,7 +1095,7 @@ export function MemoDocumentPagination({
           }
 
           /* EXACT RULE 4: Cancel page break ONLY on the last page with auto */
-          .memo-page-sheet:last-child {
+          .memo-preview-sheet-frame:last-child > .memo-page-sheet {
             break-after: auto !important;
             page-break-after: auto !important;
           }
@@ -1107,6 +1115,7 @@ export function MemoDocumentPagination({
 // SIGNATURE RENDERING FUNCTIONS
 // ========================================================
 function renderSignatures(signatures: MemoSignatureItem[]) {
+  signatures = signatures.filter((signature) => signature.name?.trim());
   if (!signatures || signatures.length === 0) return null;
 
   const count = signatures.length;

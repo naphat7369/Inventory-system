@@ -52,7 +52,7 @@ export const userApprovalConfigSchema = z.object({
   isAllBranches: z.boolean().optional(),
 }).strict();
 
-export const departmentApprovalConfigSchema = z.object({ branchId: id, hodId: id.nullable() }).strict();
+export const departmentApprovalConfigSchema = z.object({ branchId: id, hodId: id.nullable(), skipApprovalHead: z.boolean().optional() }).strict();
 
 export const createMemoTypeSchema = z.object({
   name: z.string().trim().min(2).max(150),

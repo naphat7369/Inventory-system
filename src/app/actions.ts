@@ -603,6 +603,7 @@ export async function updateUser(
   data: {
     username?: string;
     password?: string;
+    requirePasswordSetup?: boolean;
     fullName?: string | null;
     departmentId?: string | null;
     department?: string | null;
@@ -674,8 +675,15 @@ export async function updateUser(
     updateData.email = normalizedEmail;
   }
 
-  if (data.password && data.password.trim() !== '') {
+  const generatedPassword = data.requirePasswordSetup === true
+    ? (await import('node:crypto')).randomBytes(18).toString('base64url')
+    : undefined;
+  if (generatedPassword) {
+    updateData.passwordHash = await bcrypt.hash(generatedPassword, 10);
+    updateData.mustChangePassword = true;
+  } else if (data.password && data.password.trim() !== '') {
     updateData.passwordHash = await bcrypt.hash(data.password.trim(), 10);
+    updateData.mustChangePassword = false;
   }
 
   const emailChanged = data.email !== undefined && normalizeEmail(data.email) !== normalizeEmail(existingUser.email);
@@ -687,7 +695,7 @@ export async function updateUser(
 
   revalidatePath('/users');
   revalidatePath('/borrows');
-  return { success: true };
+  return { success: true, generatedPassword };
 }
 
 export async function deleteUser(id: string) {

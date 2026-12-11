@@ -41,6 +41,8 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [changePassword, setChangePassword] = useState(false);
+  const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
+  const [generatedPassword, setGeneratedPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [phone, setPhone] = useState('');
@@ -59,6 +61,8 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
       setUsername(user.username || '');
       setPassword('');
       setChangePassword(false);
+      setRequirePasswordSetup(false);
+      setGeneratedPassword('');
       setFullName(user.fullName || '');
       setDepartmentId(user.departmentId || '');
       setPhone(user.phone || '');
@@ -93,6 +97,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
       const res = await updateUser(user.id, {
         username: username.trim(),
         password: changePassword ? password.trim() : undefined,
+        requirePasswordSetup,
         fullName: fullName.trim() || null,
         departmentId: departmentId.trim() || null,
         phone: phone.trim() || null,
@@ -106,6 +111,10 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
       });
 
       if (res.success) {
+        if (res.generatedPassword) {
+          setGeneratedPassword(res.generatedPassword);
+          return;
+        }
         onSuccess();
         onClose();
       } else {
@@ -135,7 +144,15 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        {generatedPassword ? (
+          <div className="space-y-3 p-6">
+            <label htmlFor="reset-user-password" className="block text-sm font-semibold">รหัสผ่านชั่วคราวสำหรับ {username}</label>
+            <input id="reset-user-password" readOnly value={generatedPassword} onFocus={(event) => event.currentTarget.select()}
+              className="w-full rounded-lg border px-3 py-2 font-mono" />
+            <p className="text-sm text-slate-500">คัดลอกและส่งให้ผู้ใช้เพื่อเข้าสู่ระบบและตั้งรหัสผ่านใหม่</p>
+            <button type="button" onClick={() => { onSuccess(); onClose(); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-white">เสร็จสิ้น</button>
+          </div>
+        ) : <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -163,6 +180,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
             <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <input type="checkbox" checked={changePassword} onChange={(event) => {
                 setChangePassword(event.target.checked);
+                if (event.target.checked) setRequirePasswordSetup(false);
                 if (!event.target.checked) setPassword('');
               }} />
               เปลี่ยนรหัสผ่านให้ผู้ใช้
@@ -179,6 +197,17 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
               className="mt-2 w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
             />
             )}
+            <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <input type="checkbox" checked={requirePasswordSetup} onChange={(event) => {
+                setRequirePasswordSetup(event.target.checked);
+                if (event.target.checked) {
+                  setChangePassword(false);
+                  setPassword('');
+                }
+              }} />
+              ให้ผู้ใช้ตั้งรหัสผ่านเองเมื่อเข้าสู่ระบบครั้งถัดไป
+            </label>
+            {requirePasswordSetup && <p className="mt-1 text-xs text-slate-500">เมื่อบันทึก รหัสชั่วคราวจะแทนรหัสเดิม</p>}
           </div>
 
           {/* Full Name */}
@@ -270,7 +299,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
               {loading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไขผู้ใช้งาน'}
             </button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>
   );

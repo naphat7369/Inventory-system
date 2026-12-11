@@ -93,10 +93,10 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
     redirect('/memos');
   }
 
-  const revisionComments = await prisma.memoApprovalStep.findMany({
-    where: { round: { memoId: memo.id }, decisionReason: { not: null } },
+  const workflowComments = await prisma.memoApprovalStep.findMany({
+    where: { round: { memoId: memo.id }, status: { in: ['APPROVED', 'REVISION_REQUESTED'] }, decisionReason: { not: null } },
     select: {
-      id: true, decisionReason: true, actedAt: true,
+      id: true, decisionReason: true, actedAt: true, status: true, stepType: true,
       actedByNameSnapshot: true, approverNameSnapshot: true,
       round: { select: { roundNumber: true } },
     },
@@ -223,13 +223,15 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
           }))}
         />
 
-        {revisionComments.length > 0 && (
+        {workflowComments.length > 0 && (
           <section className="mb-6 rounded-2xl border border-violet-200 bg-white p-5 print:hidden dark:border-violet-900 dark:bg-slate-900">
-            <h2 className="font-bold">ประวัติคอมเมนต์ที่ส่งกลับแก้ไข</h2>
+            <h2 className="font-bold">ความคิดเห็นและเหตุผลในสายอนุมัติ</h2>
             <ol className="mt-3 space-y-3">
-              {revisionComments.map((comment) => (
+              {workflowComments.map((comment) => (
                 <li key={comment.id} className="rounded-xl bg-violet-50 p-3 dark:bg-violet-950/30">
-                  <div className="text-sm font-semibold">{comment.actedByNameSnapshot ?? comment.approverNameSnapshot}</div>
+                  <div className="text-sm font-semibold">
+                    {comment.actedByNameSnapshot ?? comment.approverNameSnapshot} · {comment.status === 'REVISION_REQUESTED' ? 'ส่งกลับแก้ไข' : comment.stepType === 'REVIEWER' ? 'ตรวจผ่าน' : 'อนุมัติ'}
+                  </div>
                   <div className="text-xs text-slate-500">
                     รอบที่ {comment.round.roundNumber}{comment.actedAt && ` · ${formatBangkokShort(comment.actedAt)}`}
                   </div>

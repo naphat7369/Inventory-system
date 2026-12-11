@@ -117,6 +117,7 @@ export function ApprovalWorkflowPanel({
     "submit" | "approve" | "revision" | "withdraw" | null
   >(null);
   const [reason, setReason] = useState("");
+  const [approvalComment, setApprovalComment] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedSignatureId, setSelectedSignatureId] = useState(
@@ -152,7 +153,7 @@ export function ApprovalWorkflowPanel({
       const endpoint = action === "revision" ? "request-revision" : action;
       const payload =
         action === "approve"
-          ? { ...(isCurrentReviewer ? {} : { signatureId: selectedSignatureId }), idempotencyKey }
+          ? { ...(isCurrentReviewer ? {} : { signatureId: selectedSignatureId }), comment: approvalComment.trim() || undefined, idempotencyKey }
           : action === "revision"
             ? { reason, idempotencyKey }
             : action === "withdraw"
@@ -280,6 +281,7 @@ export function ApprovalWorkflowPanel({
                   onClick={() => {
                     setError("");
                     setDialog("approve");
+                    setApprovalComment("");
                   }}
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
                 >
@@ -403,6 +405,18 @@ export function ApprovalWorkflowPanel({
                   ของ Step นี้อย่างถาวร
                 </p>
               </div>
+            )}
+            {dialog === "approve" && (
+              <label className="mt-4 block text-sm font-bold">
+                {isCurrentReviewer ? 'ความคิดเห็นประกอบการตรวจผ่าน' : 'ความคิดเห็นประกอบการอนุมัติ'} (ไม่บังคับ)
+                <textarea
+                  value={approvalComment}
+                  onChange={(event) => setApprovalComment(event.target.value)}
+                  maxLength={1000}
+                  rows={3}
+                  className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm font-normal outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
             )}
             {dialog === "revision" && (
               <div className="mt-4">

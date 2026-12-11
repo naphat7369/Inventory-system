@@ -11,6 +11,7 @@ export const submitMemoSchema = z.object({
 
 export const approveMemoSchema = z.object({
   signatureId: id.optional(),
+  comment: z.string().trim().max(1000).optional(),
   idempotencyKey,
 }).strict();
 

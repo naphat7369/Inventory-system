@@ -205,6 +205,8 @@ test('mutating E-Documents payloads require idempotency keys and valid reasons',
   assert.equal(approveMemoSchema.safeParse({ signatureId: 'signature-1', idempotencyKey: 'approve-0001' }).success, true);
   // Reviewer steps deliberately omit a signature; approver steps enforce one in the service.
   assert.equal(approveMemoSchema.safeParse({ idempotencyKey: 'approve-0001' }).success, true);
+  assert.equal(approveMemoSchema.parse({ idempotencyKey: 'approve-0001', comment: '  ตรวจเรียบร้อย  ' }).comment, 'ตรวจเรียบร้อย');
+  assert.equal(approveMemoSchema.safeParse({ idempotencyKey: 'approve-0001', comment: 'x'.repeat(1001) }).success, false);
   assert.equal(reassignApproverSchema.safeParse({ newApproverId: 'u2', reason: '', idempotencyKey: 'replace-0001' }).success, false);
   assert.equal(requestRevisionSchema.safeParse({ reason: 'กรุณาแก้ไขยอดเงิน', idempotencyKey: 'revision-0001' }).success, true);
   assert.equal(requestRevisionSchema.safeParse({ reason: '', idempotencyKey: 'revision-0001' }).success, false);

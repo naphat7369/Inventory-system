@@ -194,11 +194,12 @@ export async function submitMemo(prisma: PrismaClient, input: {
 }
 
 export async function approveCurrentStep(prisma: PrismaClient, input: {
-  memoId: string; actorId: string; signatureId?: string; idempotencyKey: string;
+  memoId: string; actorId: string; signatureId?: string; comment?: string; idempotencyKey: string;
 }) {
+  const comment = input.comment?.trim() || null;
   return runIdempotentTransaction(prisma, {
     key: input.idempotencyKey, action: 'APPROVE_STEP', actorId: input.actorId, resourceId: input.memoId,
-    request: { signatureId: input.signatureId },
+    request: { signatureId: input.signatureId, ...(comment ? { comment } : {}) },
   }, async (tx) => {
     const memo = await tx.memo.findUnique({ where: { id: input.memoId }, include: {
       approvalRounds: { where: { status: 'ACTIVE' }, take: 1, orderBy: { roundNumber: 'desc' }, include: { steps: { orderBy: { sortOrder: 'asc' } } } },
@@ -226,8 +227,9 @@ export async function approveCurrentStep(prisma: PrismaClient, input: {
     } : null;
     const updated = await tx.memoApprovalStep.updateMany({ where: { id: step.id, status: 'PENDING' }, data: {
       status: 'APPROVED', actedById: input.actorId, actedByNameSnapshot: step.approverNameSnapshot,
+      decisionReason: comment,
       signatureSnapshot: signatureSnapshot ? json(signatureSnapshot) : null, actedAt: confirmedAt,
-      integrityHash: hash({ stepId: step.id, versionId: step.memoVersionId, actorId: input.actorId, signature: signatureSnapshot }),
+      integrityHash: hash({ stepId: step.id, versionId: step.memoVersionId, actorId: input.actorId, signature: signatureSnapshot, ...(comment ? { comment } : {}) }),
     } });
     if (updated.count !== 1) throw new EDocumentsError('STEP_ALREADY_COMPLETED', 'Step นี้ถูกดำเนินการแล้ว', 409);
     await resolveApprovalAssignment(tx, { memoId: memo.id, stepId: step.id, reason: 'APPROVED' });

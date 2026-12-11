@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const body = parseBody(approveMemoSchema, await request.json().catch(() => ({})));
     const { id } = await params;
     return NextResponse.json(await approveCurrentStep(prisma, {
-      memoId: id, actorId: String(session.id), signatureId: body.signatureId, idempotencyKey: body.idempotencyKey,
+      memoId: id, actorId: String(session.id), signatureId: body.signatureId, comment: body.comment, idempotencyKey: body.idempotencyKey,
     }));
   } catch (error) { return eDocumentsErrorResponse(error); }
 }

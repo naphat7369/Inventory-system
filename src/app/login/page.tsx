@@ -6,6 +6,8 @@ import { Package } from 'lucide-react';
 
 export default function LoginPage() {
   const [sessionEndReason, setSessionEndReason] = useState<'expired' | 'closed' | null>(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [state, formAction, isPending] = useActionState(async (prevState: any, formData: FormData) => {
     return await login(formData);
   }, null);
@@ -46,13 +48,19 @@ export default function LoginPage() {
         )}
 
         <form action={formAction} className="space-y-5">
+          {state?.requiresPasswordChange && (
+            <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+              กรุณาตั้งรหัสผ่านของคุณก่อนเข้าใช้งานครั้งแรก
+            </p>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
             <input 
               type="text" 
               name="username" 
               required 
-              onInput={(event) => { event.currentTarget.value = event.currentTarget.value.toLocaleUpperCase('en-US'); }}
+              value={username}
+              onChange={(event) => setUsername(event.currentTarget.value.toLocaleUpperCase('en-US'))}
               autoCapitalize="characters"
               className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               placeholder="ADMIN"
@@ -63,18 +71,33 @@ export default function LoginPage() {
             <input 
               type="password" 
               name="password" 
+              value={password}
+              onChange={(event) => setPassword(event.currentTarget.value)}
+              autoComplete="current-password"
               required 
               className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               placeholder="••••••••"
             />
           </div>
           
+          {state?.requiresPasswordChange && (
+            <div className="space-y-3">
+              <label className="block text-sm">รหัสผ่านใหม่
+                <input type="password" name="newPassword" autoComplete="new-password" minLength={8} required
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-4 py-2 dark:border-slate-600 dark:bg-slate-800" />
+              </label>
+              <label className="block text-sm">ยืนยันรหัสผ่านใหม่
+                <input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-4 py-2 dark:border-slate-600 dark:bg-slate-800" />
+              </label>
+            </div>
+          )}
           <button 
             type="submit" 
             disabled={isPending}
             className="w-full bg-blue-600 text-white font-medium py-2.5 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-70 disabled:cursor-not-allowed mt-2"
           >
-            {isPending ? 'Signing in...' : 'Sign In'}
+            {isPending ? 'กำลังดำเนินการ…' : state?.requiresPasswordChange ? 'ตั้งรหัสผ่านและเข้าสู่ระบบ' : 'Sign In'}
           </button>
         </form>
       </div>

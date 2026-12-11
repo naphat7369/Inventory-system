@@ -430,6 +430,27 @@ export async function login(formData: FormData) {
     return { error: 'Invalid username or password' };
   }
 
+  if (user.mustChangePassword) {
+    const newPassword = formData.get('newPassword');
+    if (newPassword === null) return { requiresPasswordChange: true };
+    if (typeof newPassword !== 'string' || newPassword.length < 8 || Buffer.byteLength(newPassword, 'utf8') > 72 || !newPassword.trim()) {
+      return { requiresPasswordChange: true, error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์' };
+    }
+    if (newPassword !== formData.get('confirmPassword')) {
+      return { requiresPasswordChange: true, error: 'รหัสผ่านใหม่และรหัสผ่านยืนยันไม่ตรงกัน' };
+    }
+    if (newPassword === password) {
+      return { requiresPasswordChange: true, error: 'กรุณาตั้งรหัสผ่านใหม่ที่ต่างจากรหัสชั่วคราว' };
+    }
+    const result = await prisma.user.updateMany({
+      where: { id: user.id, isActive: true, mustChangePassword: true, passwordHash: user.passwordHash },
+      data: { passwordHash: await bcrypt.hash(newPassword, 10), mustChangePassword: false },
+    });
+    if (result.count !== 1) return { error: 'ข้อมูลบัญชีเปลี่ยนแปลง กรุณาเข้าสู่ระบบใหม่' };
+  } else if (formData.has('newPassword')) {
+    return { error: 'บัญชีนี้ตั้งรหัสผ่านเรียบร้อยแล้ว กรุณาเข้าสู่ระบบใหม่' };
+  }
+
   await createSession({
     id: user.id,
     username: user.username,
@@ -508,7 +529,11 @@ export async function createUser(formData: FormData) {
   if (session?.role !== 'ADMIN') throw new Error('Unauthorized');
 
   const username = normalizeUsername(formData.get('username'));
-  const password = formData.get('password') as string;
+  const automaticPassword = formData.get('passwordMode') === 'generated';
+  const suppliedPassword = formData.get('password');
+  const password = automaticPassword
+    ? (await import('node:crypto')).randomBytes(18).toString('base64url')
+    : typeof suppliedPassword === 'string' ? suppliedPassword : '';
   const fullName = (formData.get('fullName') as string)?.trim() || null;
   const rawDept = (formData.get('departmentId') as string)?.trim() || (formData.get('department') as string)?.trim() || null;
   const phone = (formData.get('phone') as string)?.trim() || null;
@@ -525,7 +550,7 @@ export async function createUser(formData: FormData) {
   const position = (formData.get('position') as string)?.trim() || null;
   const email = (formData.get('email') as string)?.trim() || null;
 
-  if (!username || !password) {
+  if (!username || !password.trim()) {
     return { error: 'กรุณากรอก Username และ Password' };
   }
 
@@ -556,6 +581,7 @@ export async function createUser(formData: FormData) {
     data: {
       username,
       passwordHash,
+      mustChangePassword: automaticPassword,
       fullName,
       departmentId: isAllBranches ? null : departmentId,
       phone,
@@ -569,7 +595,7 @@ export async function createUser(formData: FormData) {
   });
 
   revalidatePath('/users');
-  return { success: true };
+  return { success: true, generatedPassword: automaticPassword ? password : undefined };
 }
 
 export async function updateUser(

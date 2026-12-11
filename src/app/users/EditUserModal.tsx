@@ -40,6 +40,7 @@ interface EditUserModalProps {
 export function EditUserModal({ isOpen, onClose, user, departments = [], branches = [], onSuccess }: EditUserModalProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [changePassword, setChangePassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [phone, setPhone] = useState('');
@@ -57,6 +58,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
     if (user) {
       setUsername(user.username || '');
       setPassword('');
+      setChangePassword(false);
       setFullName(user.fullName || '');
       setDepartmentId(user.departmentId || '');
       setPhone(user.phone || '');
@@ -68,7 +70,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
       setEmail(user.email || '');
       setError('');
     }
-  }, [user]);
+  }, [user, isOpen]);
 
   if (!isOpen || !user) return null;
 
@@ -81,12 +83,16 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
       return;
     }
 
+    if (changePassword && !password.trim()) {
+      setError('กรุณากรอกรหัสผ่านใหม่');
+      return;
+    }
     setLoading(true);
 
     try {
       const res = await updateUser(user.id, {
         username: username.trim(),
-        password: password.trim() || undefined,
+        password: changePassword ? password.trim() : undefined,
         fullName: fullName.trim() || null,
         departmentId: departmentId.trim() || null,
         phone: phone.trim() || null,
@@ -154,16 +160,25 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
 
           {/* Password (Optional) */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              เปลี่ยนรหัสผ่านใหม่ (New Password) <span className="text-slate-400 font-normal">(เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</span>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <input type="checkbox" checked={changePassword} onChange={(event) => {
+                setChangePassword(event.target.checked);
+                if (!event.target.checked) setPassword('');
+              }} />
+              เปลี่ยนรหัสผ่านให้ผู้ใช้
             </label>
+            {changePassword && (
             <input
               type="password"
-              placeholder="กรอกรหัสผ่านใหม่หากต้องการรีเซ็ต"
+              aria-label="รหัสผ่านใหม่"
+              autoComplete="new-password"
+              required
+              placeholder="กรอกรหัสผ่านใหม่"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
+              className="mt-2 w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
             />
+            )}
           </div>
 
           {/* Full Name */}

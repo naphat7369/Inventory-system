@@ -44,6 +44,9 @@ interface UsersClientProps {
 
 export function UsersClient({ users, departments = [], branches = [], currentUserId }: UsersClientProps) {
   const [newUserBranches, setNewUserBranches] = useState<string[]>([]);
+  const [customPassword, setCustomPassword] = useState(false);
+  const [createdPassword, setCreatedPassword] = useState('');
+  const [createError, setCreateError] = useState('');
   const router = useRouter();
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,7 +136,31 @@ export function UsersClient({ users, departments = [], branches = [], currentUse
               <Plus className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>เพิ่มผู้ใช้งานใหม่ (Add New User)</span>
             </h2>
-            <form action={async (formData) => { await createUser(formData); }} className="space-y-4">
+            {createdPassword && (
+              <div className="space-y-2 rounded-xl border border-emerald-300 p-3 text-sm">
+                <label htmlFor="generated-user-password">รหัสผ่านชั่วคราวสำหรับส่งให้ผู้ใช้</label>
+                <input id="generated-user-password" readOnly value={createdPassword}
+                  onFocus={(event) => event.currentTarget.select()} className="w-full rounded border px-2 py-1 font-mono" />
+                <button type="button" onClick={() => setCreatedPassword('')} className="text-indigo-600">ซ่อนรหัสผ่าน</button>
+              </div>
+            )}
+            {createError && <p role="alert" className="text-sm text-rose-600">{createError}</p>}
+            <form action={async (formData) => {
+              setCreateError('');
+              setCreatedPassword('');
+              try {
+                const result = await createUser(formData);
+                if (result.error) {
+                  setCreateError(result.error);
+                  return;
+                }
+                setCreatedPassword(result.generatedPassword ?? '');
+                setCustomPassword(false);
+                setNewUserBranches([]);
+              } catch {
+                setCreateError('ไม่สามารถเพิ่มผู้ใช้ได้ กรุณาลองอีกครั้ง');
+              }
+            }} className="space-y-4">
 
               <BranchPicker branches={branches} selected={newUserBranches} onChange={setNewUserBranches} formFields/>
 
@@ -154,16 +181,22 @@ export function UsersClient({ users, departments = [], branches = [], currentUse
 
               <div className="grid grid-cols-2 gap-3"><input name="position" placeholder="ตำแหน่ง" className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border rounded-xl text-sm"/><input name="email" type="email" placeholder="Email" className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border rounded-xl text-sm"/></div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Password <span className="text-rose-500">*</span>
+                <input type="hidden" name="passwordMode" value={customPassword ? 'generated' : 'custom'} />
+                <label className="flex items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" checked={customPassword} onChange={(event) => setCustomPassword(event.target.checked)} />
+                  ให้ผู้ใช้ตั้งรหัสผ่านเองเมื่อเข้าสู่ระบบครั้งแรก
                 </label>
+                {!customPassword ? (
                 <input
                   type="password"
                   name="password"
+                  aria-label="รหัสผ่านผู้ใช้ใหม่"
+                  autoComplete="new-password"
                   required
-                  placeholder="อย่างน้อย 6 ตัวอักษร"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
+                  placeholder="กรอกรหัสผ่าน"
+                  className="mt-2 w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
                 />
+                ) : <p className="mt-1 text-xs text-slate-500">ระบบจะแสดงรหัสชั่วคราวหลังบันทึก ผู้ใช้จะใช้รหัสนี้เพื่อเริ่มตั้งรหัสผ่านใหม่</p>}
               </div>
 
               <div>

@@ -184,9 +184,12 @@ export async function POST(request: Request) {
     //   return NextResponse.json({ error: 'Department is not configured for an active E-Documents branch' }, { status: 400 });
     // }
 
-    // Fixed S HOTEL Logo rule: versioned constant for all new memos
-    const finalLogoUrl = DEFAULT_S_HOTEL_LOGO_URL;
-    const finalLogoAssetId = null;
+    const branchBranding = finalBranchId ? await prisma.branch.findUnique({
+      where: { id: finalBranchId },
+      select: { logoAsset: { select: { id: true, url: true } } },
+    }) : null;
+    const finalLogoUrl = branchBranding?.logoAsset?.url ?? DEFAULT_S_HOTEL_LOGO_URL;
+    const finalLogoAssetId = branchBranding?.logoAsset?.id ?? null;
 
     // SubHeader rule: Custom specified in form -> Department nameEn -> Department.name DEPARTMENT (Uppercase)
     const rawSubHeader = subHeader || department.nameEn || `${department.name} DEPARTMENT`;

@@ -7,6 +7,7 @@ import { RichTextEditor } from '@/components/RichTextEditor';
 import { Plus, Trash2, ArrowUp, ArrowDown, Save, Eye, Lock, Bookmark, BookmarkPlus, Loader2, Paperclip, UploadCloud, FileText, Download, X } from 'lucide-react';
 import Link from 'next/link';
 import { DEFAULT_S_HOTEL_LOGO_URL } from '@/lib/constants';
+import { resolveApprovalBranchId } from '@/lib/edocuments/chain';
 import { SignatureTemplateManager, SignatureTemplate } from './components/SignatureTemplateManager';
 import { SearchableSelect, type SearchableSelectOption } from './components/SearchableSelect';
 
@@ -110,6 +111,7 @@ export type DepartmentItem = {
 };
 
 export type MemoTypeItem = {
+  requiredApprovers?: Array<{ approver: { branchId: string | null; approvalBranchIds: string[]; isAllBranches: boolean } }>;
   departmentId?: string | null;
   id: string;
   name: string;
@@ -156,6 +158,7 @@ export type MemoAttachmentItem = {
 };
 
 export type MemoFormProps = {
+  branchLogoUrls?: Record<string, string | null>;
   departments: DepartmentItem[];
   initialData?: MemoInitialData | null;
   isEdit?: boolean;
@@ -181,7 +184,7 @@ const userDisplayName = (user: MemoUserItem) => user.fullName?.trim() || user.us
 const departmentHeader = (department?: DepartmentItem) =>
   (department?.nameEn?.trim() || department?.name?.trim() || '').toLocaleUpperCase('en-US');
 
-export function MemoForm({ departments, initialData, isEdit, userDepartmentId, isAdmin = false, memoTypes = [], currentUser, approvers = [], attachmentLimits = { maxFileMb: 20, maxTotalMb: 100 } }: MemoFormProps) {
+export function MemoForm({ departments, initialData, isEdit, userDepartmentId, isAdmin = false, memoTypes = [], branchLogoUrls = {}, currentUser, approvers = [], attachmentLimits = { maxFileMb: 20, maxTotalMb: 100 } }: MemoFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -301,8 +304,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const isFinal = isEdit && initialData?.status === 'FINAL';
   const isCancelled = isEdit && initialData?.status === 'CANCELLED';
 
-  // Read logo from existing memo snapshot if edit, otherwise default S Hotel logo
-  const currentDisplayLogo = isEdit && initialData?.logoUrl ? initialData.logoUrl : DEFAULT_S_HOTEL_LOGO_URL;
+  const brandingMemoType = memoTypes.find((type) => type.id === memoTypeId);
+  const brandingBranchId = resolveApprovalBranchId({
+    actorBranchId: currentUser.branchId,
+    memoTypeBranchId: brandingMemoType?.branchId,
+    departmentBranchId: selectedDepartment?.branchId,
+    workflowUsers: brandingMemoType?.requiredApprovers?.map((step) => step.approver),
+  });
+  const currentDisplayLogo = (isEdit ? initialData?.logoUrl : branchLogoUrls[brandingBranchId ?? '']) || DEFAULT_S_HOTEL_LOGO_URL;
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -729,10 +738,10 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6">
         <h2 className="text-xl font-bold mb-6 border-b pb-4">การตั้งค่าหัวเอกสาร & Logo (Header & Branding)</h2>
         
-        {/* Fixed S HOTEL Logo Display */}
+        {/* Branch logo or the saved Memo snapshot */}
         <div className="mb-6 p-4 bg-gray-50 dark:bg-slate-800/40 rounded-xl border border-gray-200 dark:border-slate-700">
           <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            Logo ประจำเอกสาร (Fixed S HOTEL Logo)
+            โลโก้ประจำเอกสาร
           </label>
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -740,7 +749,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <div className="w-24 h-24 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg flex items-center justify-center p-2 shadow-xs shrink-0">
                 <img
                   src={currentDisplayLogo}
-                  alt="S HOTEL Logo"
+                  alt="โลโก้ประจำเอกสาร"
                   className="max-w-full max-h-full object-contain"
                 />
               </div>
@@ -748,7 +757,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                    ⭐ S HOTEL Official Logo (v1)
+                    {currentDisplayLogo === DEFAULT_S_HOTEL_LOGO_URL ? 'โลโก้เริ่มต้น S Hotel' : 'โลโก้ประจำสาขา'}
                   </span>
                   {isFinal && (
                     <span className="text-xs font-semibold px-2 py-0.5 rounded bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300">
@@ -757,7 +766,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                   )}
                 </div>
                 <p className="text-xs text-gray-500">
-                  โลโก้ทางการของ S HOTEL กำหนดเป็นมาตรฐานตายตัวและจะถูกบันทึกเป็น Snapshot ประจำเอกสารฉบับนี้โดยอัตโนมัติ
+                  {isEdit ? 'เอกสารนี้ใช้โลโก้ที่บันทึกไว้ตอนสร้าง Memo' : 'ระบบบันทึกโลโก้ของสาขาไว้กับ Memo ตอนสร้างเอกสาร'}
                 </p>
               </div>
             </div>

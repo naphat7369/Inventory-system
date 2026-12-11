@@ -5,6 +5,26 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
+const branchLogoPrefix = '/api/memos/upload-logo?file=';
+const branchLogoDirectory = path.join(process.cwd(), 'storage', 'logos');
+const branchLogoFile = /^[0-9a-f-]{36}\.(png|jpg|webp)$/;
+
+export async function GET(request: NextRequest) {
+  const file = request.nextUrl.searchParams.get('file') ?? '';
+  if (!branchLogoFile.test(file)) return new NextResponse(null, { status: 404 });
+  try {
+    const bytes = await fs.readFile(path.join(branchLogoDirectory, file));
+    const ext = file.split('.').pop();
+    return new NextResponse(new Uint8Array(bytes), { headers: {
+      'Content-Type': ext === 'jpg' ? 'image/jpeg' : `image/${ext}`,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    } });
+  } catch {
+    return new NextResponse(null, { status: 404 });
+  }
+}
+
 function getValidatedExtension(buffer: Buffer, mimeType: string): string | null {
   if (buffer.length < 12) return null;
 
@@ -35,9 +55,13 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get('file') as File | null;
+    const branchLogo = formData.get('scope') === 'branch';
+    if (branchLogo && session.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+    const file = formData.get('file');
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
@@ -58,13 +82,13 @@ export async function POST(request: NextRequest) {
 
     // Always generate random UUID on server - never trust user filename
     const uniqueFileName = `${crypto.randomUUID()}.${ext}`;
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'logos');
+    const uploadDir = branchLogo ? branchLogoDirectory : path.join(process.cwd(), 'public', 'uploads', 'logos');
     await fs.mkdir(uploadDir, { recursive: true });
 
     const filePath = path.join(uploadDir, uniqueFileName);
     await fs.writeFile(filePath, buffer);
 
-    const publicUrl = `/uploads/logos/${uniqueFileName}`;
+    const publicUrl = branchLogo ? branchLogoPrefix + uniqueFileName : `/uploads/logos/${uniqueFileName}`;
 
     const logoAsset = await prisma.logoAsset.create({
       data: {
@@ -104,7 +128,7 @@ export async function DELETE(request: NextRequest) {
       where: { id },
       include: {
         _count: {
-          select: { memos: true, departments: true }
+          select: { memos: true, departments: true, branches: true }
         }
       }
     });
@@ -122,23 +146,22 @@ export async function DELETE(request: NextRequest) {
     const memoCount = asset._count.memos;
     const deptCount = asset._count.departments;
 
-    if (memoCount > 0 || deptCount > 0) {
+    if (memoCount > 0 || deptCount > 0 || asset._count.branches > 0) {
       return NextResponse.json({
-        error: `Cannot delete logo: It is currently referenced by ${memoCount} memo(s) and ${deptCount} department(s).`
+        error: 'ไม่สามารถลบโลโก้ที่ยังใช้ใน Memo แผนก หรือสาขาได้'
       }, { status: 400 });
     }
 
-    // Safe to delete file and record
+    await prisma.logoAsset.delete({ where: { id: asset.id } });
+    // Delete the stored file only after the database accepts the deletion.
     try {
-      const filePath = path.join(process.cwd(), 'public', asset.url);
+      const filePath = asset.url.startsWith(branchLogoPrefix)
+        ? path.join(branchLogoDirectory, asset.fileName)
+        : path.join(process.cwd(), 'public', asset.url);
       await fs.unlink(filePath);
     } catch {
       // File may already be deleted from disk
     }
-
-    await prisma.logoAsset.delete({
-      where: { id: asset.id }
-    });
 
     return NextResponse.json({ success: true, message: 'Logo deleted successfully' });
   } catch (error: unknown) {

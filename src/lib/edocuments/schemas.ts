@@ -38,6 +38,7 @@ export const updateBranchSchema = z.object({
   code: z.string().trim().min(2).max(20).regex(/^[A-Za-z0-9_-]+$/).optional(),
   isActive: z.boolean().optional(),
   generalManagerId: id.nullable().optional(),
+  logoAssetId: id.nullable().optional(),
 }).strict();
 
 export const userApprovalConfigSchema = z.object({

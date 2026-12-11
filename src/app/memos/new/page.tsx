@@ -51,11 +51,13 @@ export default async function NewMemoPage() {
   }
 
   // Active departments only
-  const [departments, memoTypes, approvers, attachmentLimits, branchDepartments] = await Promise.all([
+  const [departments, memoTypes, approvers, attachmentLimits, branchDepartments, branches] = await Promise.all([
     prisma.department.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } }, orderBy: { name: 'asc' } }),
     prisma.memoType.findMany({
       where: { isActive: true }, orderBy: { name: 'asc' },
-      select: { id: true, name: true, code: true, branchId: true, departmentId: true },
+      select: { id: true, name: true, code: true, branchId: true, departmentId: true,
+        requiredApprovers: { select: { approver: { select: { branchId: true, approvalBranchIds: true, isAllBranches: true } } } },
+      },
     }),
     prisma.user.findMany({
       where: { isActive: true, isApprover: true },
@@ -64,6 +66,7 @@ export default async function NewMemoPage() {
     }),
     getAttachmentLimits(prisma),
     prisma.branchDepartment.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } } }),
+    prisma.branch.findMany({ select: { id: true, logoAsset: { select: { url: true } } } }),
   ]);
 
   return (
@@ -97,6 +100,7 @@ export default async function NewMemoPage() {
         userDepartmentId={currentUser.departmentId}
         isAdmin={isAdmin}
         memoTypes={memoTypes}
+        branchLogoUrls={Object.fromEntries(branches.map((branch) => [branch.id, branch.logoAsset?.url ?? null]))}
         currentUser={{ id: currentUser.id, username: currentUser.username, fullName: currentUser.fullName, position: currentUser.position, branchId: currentUser.branchId }}
         approvers={approvers}
         attachmentLimits={attachmentLimits}

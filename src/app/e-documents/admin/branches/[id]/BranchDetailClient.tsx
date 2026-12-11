@@ -1,11 +1,77 @@
 'use client';
 import Link from 'next/link'; import { useState } from 'react'; import { Building2, Network, UsersRound } from 'lucide-react';
-type Department = { id: string; name: string; code: string; hodId: string | null; skipApprovalHead: boolean }; type User = { id: string; username: string; fullName: string | null; position: string | null; isActive: boolean; isApprover: boolean; isReviewer: boolean; isAllBranches: boolean; departmentId: string | null }; type Branch = { id: string; name: string; code: string; generalManagerId: string | null; departments: Department[]; users: User[] };
+import { useRouter } from 'next/navigation';
+import { DEFAULT_S_HOTEL_LOGO_URL } from '@/lib/constants';
+type Department = { id: string; name: string; code: string; hodId: string | null; skipApprovalHead: boolean }; type User = { id: string; username: string; fullName: string | null; position: string | null; isActive: boolean; isApprover: boolean; isReviewer: boolean; isAllBranches: boolean; departmentId: string | null }; type Branch = { logoUrl: string | null; id: string; name: string; code: string; generalManagerId: string | null; departments: Department[]; users: User[] };
 const selectClass = 'px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950';
+
+function BranchLogoSettings({ branch }: { branch: Branch }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const router = useRouter();
+
+  async function save(selectedFile: File | null) {
+    setBusy(true);
+    setError('');
+    setSaved(false);
+    try {
+      let logoAssetId: string | null = null;
+      if (selectedFile) {
+        const form = new FormData();
+        form.set('file', selectedFile);
+        form.set('scope', 'branch');
+        const upload = await fetch('/api/memos/upload-logo', { method: 'POST', body: form });
+        const result = await upload.json();
+        if (!upload.ok) throw new Error(result.error || 'อัปโหลดโลโก้ไม่สำเร็จ');
+        logoAssetId = result.asset.id;
+      }
+      const response = await fetch(`/api/admin/branches/${branch.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logoAssetId }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error || 'บันทึกโลโก้ไม่สำเร็จ');
+      setFile(null);
+      setSaved(true);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'บันทึกโลโก้ไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h2 className="text-lg font-bold">โลโก้ Memo ประจำสาขา</h2>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={branch.logoUrl ?? DEFAULT_S_HOTEL_LOGO_URL} alt="โลโก้ Memo ปัจจุบัน" className="h-20 w-28 rounded-lg border bg-white object-contain p-2" />
+        <div className="space-y-2">
+          <label className="block text-sm">ไฟล์โลโก้ PNG, JPEG หรือ WebP ไม่เกิน 2 MB
+            <input key={branch.logoUrl ?? 'default'} type="file" accept="image/png,image/jpeg,image/webp"
+              disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1 block text-sm" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!file || busy} onClick={() => file && void save(file)}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">บันทึกโลโก้</button>
+            {branch.logoUrl && <button type="button" disabled={busy} onClick={() => void save(null)}
+              className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">ใช้โลโก้เริ่มต้น</button>}
+          </div>
+          {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+          {saved && <p role="status" className="text-sm text-emerald-700">บันทึกโลโก้แล้ว</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
 export function BranchDetailClient({ branch }: { branch: Branch }) {
   const approvers = branch.users.filter((u) => u.isActive && u.isApprover);
   const mutate = async (url: string, body: unknown) => { const response = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (response.ok) location.reload(); else alert((await response.json()).error); };
   return <div className="mt-6 space-y-5">
+    <BranchLogoSettings branch={branch} />
     <section className="rounded-2xl border bg-white dark:bg-slate-900 dark:border-slate-800 p-5"><div className="flex items-center gap-2 mb-4"><Building2 className="text-blue-600"/><h2 className="font-bold text-lg">ผู้จัดการทั่วไป (GM)</h2></div><select className={selectClass} value={branch.generalManagerId ?? ''} onChange={(e) => void mutate(`/api/admin/branches/${branch.id}`, { generalManagerId: e.target.value || null })}><option value="">ยังไม่กำหนด GM</option>{approvers.map((u) => <option key={u.id} value={u.id}>{u.fullName ?? u.username}</option>)}</select><p className="mt-2 text-xs text-slate-500">จะแทน HOD อัตโนมัติเมื่อแผนกไม่มีหัวหน้าแผนก</p></section>
     <section className="rounded-2xl border bg-white dark:bg-slate-900 dark:border-slate-800 p-5"><div className="flex items-center gap-2 mb-2"><Network className="text-blue-600"/><h2 className="font-bold text-lg">Department และ HOD ของสาขา</h2></div><p className="text-sm text-slate-500">แผนกส่วนกลางจะถูกเพิ่มให้ทุกสาขาอัตโนมัติ โดยแต่ละสาขากำหนด HOD ของตนเองได้</p>{branch.departments.length === 0 ? <p className="mt-4 text-slate-500">ยังไม่มี Department ที่เปิดใช้งาน</p> : <div className="mt-4 space-y-3">{branch.departments.map((dept) => <DepartmentRow key={dept.id} branchId={branch.id} department={dept} approvers={approvers} generalManagerId={branch.generalManagerId}/>)}</div>}</section>
     <section className="rounded-2xl border bg-white dark:bg-slate-900 dark:border-slate-800 p-5"><div className="flex justify-between items-center"><div className="flex items-center gap-2"><UsersRound className="text-blue-600"/><h2 className="font-bold text-lg">ผู้ใช้งานในสาขาและผู้บริหารส่วนกลาง ({branch.users.length})</h2></div><Link href="/e-documents/admin/approvers" className="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm">จัดการ Approvers / Reviewers</Link></div><div className="mt-4 grid md:grid-cols-2 gap-2">{branch.users.map((u) => <div key={u.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><b>{u.fullName ?? u.username}</b><div className="text-xs text-slate-500">{u.position ?? 'ไม่ระบุตำแหน่ง'} {u.isAllBranches ? '· ทุกสาขา' : ''} {u.isApprover ? '· APPROVER' : ''} {u.isReviewer ? '· REVIEWER' : ''}</div></div>)}</div></section>

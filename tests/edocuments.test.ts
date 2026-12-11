@@ -48,6 +48,17 @@ test('memo type reviewer remains an unsigned reviewer step in the chain snapshot
   assert.equal(chain[1].stepType, 'REVIEWER');
 });
 
+test('the same approver can be assigned as head in the primary and extra branch', () => {
+  const hod = user('shared-hod', { approvalBranchIds: ['b2'] });
+  for (const branchId of ['b1', 'b2']) {
+    const [step] = buildApprovalChain({ creatorId: 'creator', branchId, hod });
+    assert.equal(step.approverId, hod.id);
+    assert.equal(step.status, 'PENDING');
+  }
+  assert.throws(() => buildApprovalChain({ creatorId: 'creator', branchId: 'b3', hod }),
+    (error: unknown) => error instanceof ApprovalRuleError && error.code === 'APPROVER_WRONG_BRANCH');
+});
+
 test('approval chain accepts an extra branch but rejects unassigned branches', () => {
   const reviewer = user('reviewer', { isApprover: false, isReviewer: true, approvalBranchIds: ['b2'] });
   const required = [{ approver: reviewer, source: 'MEMO_TYPE_REQUIRED', stepType: 'REVIEWER' }] as const;

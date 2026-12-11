@@ -25,13 +25,16 @@ export async function createBranch(prisma: PrismaClient, actorId: string, input:
   });
 }
 
-export async function updateBranch(prisma: PrismaClient, actorId: string, branchId: string, input: { name?: string; code?: string; isActive?: boolean; generalManagerId?: string | null }) {
+export async function updateBranch(prisma: PrismaClient, actorId: string, branchId: string, input: { name?: string; code?: string; isActive?: boolean; generalManagerId?: string | null; logoAssetId?: string | null }) {
   await requireAdmin(prisma, actorId);
   const existing = await prisma.branch.findUnique({ where: { id: branchId } });
   if (!existing) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขา', 404);
   if (input.generalManagerId) {
     const gm = await prisma.user.findUnique({ where: { id: input.generalManagerId } });
-    if (!gm?.isActive || !gm.isApprover || (!gm.isAllBranches && gm.branchId !== branchId)) throw new EDocumentsError('INVALID_GENERAL_MANAGER', 'GM ต้องเป็น Active Approver ในสาขานี้');
+    if (!gm?.isActive || !gm.isApprover || !canApproveInBranch(gm, branchId)) throw new EDocumentsError('INVALID_GENERAL_MANAGER', 'GM ต้องเป็น Active Approver ในสาขานี้');
+  }
+  if (input.logoAssetId && !(await prisma.logoAsset.findUnique({ where: { id: input.logoAssetId }, select: { id: true } }))) {
+    throw new EDocumentsError('LOGO_NOT_FOUND', 'ไม่พบไฟล์โลโก้ที่เลือก', 404);
   }
   const branch = await prisma.branch.update({ where: { id: branchId }, data: { ...input, ...(input.code ? { code: input.code.toUpperCase() } : {}) } });
   await audit(prisma, actorId, 'UPDATED', 'BRANCH', branch.id, existing, branch);
@@ -83,7 +86,7 @@ export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actor
   if (!branch) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขาที่เปิดใช้งาน');
   if (input.hodId) {
     const hod = await prisma.user.findUnique({ where: { id: input.hodId } });
-    if (!hod?.isActive || !hod.isApprover || (!hod.isAllBranches && hod.branchId !== input.branchId)) throw new EDocumentsError('INVALID_HOD', 'HOD ต้องเป็น Active Approver ในสาขานี้');
+    if (!hod?.isActive || !hod.isApprover || !canApproveInBranch(hod, input.branchId)) throw new EDocumentsError('INVALID_HOD', 'HOD ต้องเป็น Active Approver ในสาขานี้');
   }
   const previous = await prisma.branchDepartment.findUnique({ where: { branchId_departmentId: { branchId: input.branchId, departmentId } } });
   const config = await prisma.branchDepartment.upsert({

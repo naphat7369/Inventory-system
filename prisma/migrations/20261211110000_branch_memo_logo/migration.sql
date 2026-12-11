@@ -1,0 +1,2 @@
+ALTER TABLE "Branch" ADD COLUMN "logoAssetId" TEXT;
+ALTER TABLE "Branch" ADD CONSTRAINT "Branch_logoAssetId_fkey" FOREIGN KEY ("logoAssetId") REFERENCES "LogoAsset"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

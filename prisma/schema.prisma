@@ -245,6 +245,8 @@ model Branch {
   code              String             @unique
   isActive          Boolean            @default(true)
   generalManagerId  String?
+  logoAssetId       String?
+  logoAsset         LogoAsset?         @relation(fields: [logoAssetId], references: [id], onDelete: Restrict)
   generalManager    User?              @relation("BranchGm", fields: [generalManagerId], references: [id], onDelete: SetNull)
   users             User[]             @relation("BranchUsers")
   departments       Department[]
@@ -340,6 +342,7 @@ model LogoAsset {
   mimeType    String
   size        Int
   departments Department[]
+  branches    Branch[]
   memos       Memo[]
   createdAt   DateTime     @default(now())
 }

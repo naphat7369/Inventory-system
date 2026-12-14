@@ -1,9 +1,11 @@
 import { getTranslation } from '@/i18n/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Building2, CheckCircle2, Clock3, FileType2, Filter, Inbox, Network, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Clock3, FileType2, Filter, Inbox, RotateCcw } from 'lucide-react';
 import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { inboxDepartments } from '@/lib/edocuments/inbox-filters';
+import { ApprovalScopeFields } from './ApprovalScopeFields';
 
 const views = [
   { key: 'pending', label: 'รอฉันอนุมัติ', icon: Clock3 },
@@ -38,31 +40,21 @@ export default async function ApprovalInboxPage({ searchParams }: { searchParams
   const view = ['pending', 'history', 'all'].includes(requested.view ?? '') ? requested.view! : 'pending';
   const status = view === 'pending' ? 'PENDING' : view === 'history' ? { in: ['APPROVED', 'REVISION_REQUESTED'] } : undefined;
 
-  const scopeRows = await prisma.memoApprovalStep.findMany({
-    where: { approverId: String(session.id) },
-    select: { round: { select: { memo: { select: {
-      departmentId: true,
-      branchId: true,
-      department: { select: { id: true, name: true } },
-    } } } } },
-  });
   const branchIds = [...currentUser.approvalBranchIds, ...(currentUser.branchId ? [currentUser.branchId] : [])];
-  const permittedBranches = await prisma.branch.findMany({
+  const branches = await prisma.branch.findMany({
     where: { isActive: true, ...(currentUser.isAllBranches ? {} : { id: { in: branchIds } }) },
-    select: { id: true, name: true, code: true },
+    select: {
+      id: true, name: true, code: true,
+      departmentConfigs: {
+        where: { isActive: true, department: { isActive: true } },
+        select: { department: { select: { id: true, name: true } } },
+      },
+    },
   });
-  const branchMap = new Map(permittedBranches.map((branch) => [branch.id, branch]));
-  const departmentMap = new Map<string, { id: string; name: string; branchId: string | null }>();
-  scopeRows.forEach(({ round }) => {
-    const department = round.memo.department;
-    const memoBranchId = round.memo.branchId;
-    departmentMap.set(`${memoBranchId ?? 'none'}:${department.id}`, { id: department.id, name: department.name, branchId: memoBranchId });
-  });
-  const branches = [...branchMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'th'));
-  const allDepartments = [...departmentMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'th'));
-  const branchId = requested.branchId && branchMap.has(requested.branchId) ? requested.branchId : '';
-  const departmentId = requested.departmentId && allDepartments.some((item) => item.id === requested.departmentId && (!branchId || item.branchId === branchId)) ? requested.departmentId : '';
-  const departments = branchId ? allDepartments.filter((item) => item.branchId === branchId) : allDepartments;
+  branches.sort((a, b) => a.name.localeCompare(b.name, tr.locale));
+  const branchId = branches.find(branch => branch.id === requested.branchId)?.id ?? '';
+  const departmentId = inboxDepartments(branches, branchId, tr.locale)
+    .find(department => department.id === requested.departmentId)?.id ?? '';
   const memoScope = {
     ...(memoTypeId ? { memoTypeId } : {}),
     ...(departmentId ? { departmentId } : {}),
@@ -110,8 +102,12 @@ export default async function ApprovalInboxPage({ searchParams }: { searchParams
           </div>
           <div className="grid gap-3 lg:grid-cols-3">
             <label className="text-xs font-bold text-slate-500"><span className="mb-1.5 flex items-center gap-1.5"><FileType2 className="h-3.5 w-3.5"/>{tr("ประเภท Memo")}</span><select name="memoTypeId" defaultValue={memoTypeId} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"><option value="">{tr("ทุกประเภทที่มีสิทธิ์")}</option>{memoTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
-            <label className="text-xs font-bold text-slate-500"><span className="mb-1.5 flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5"/>{tr("สาขา")}</span><select name="branchId" defaultValue={branchId} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"><option value="">{tr("ทุกสาขาที่มีสิทธิ์")}</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></label>
-            <label className="text-xs font-bold text-slate-500"><span className="mb-1.5 flex items-center gap-1.5"><Network className="h-3.5 w-3.5"/>{tr("แผนก")}</span><select name="departmentId" defaultValue={departmentId} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"><option value="">{tr("ทุกแผนกที่มีสิทธิ์")}</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+            <ApprovalScopeFields
+              key={JSON.stringify([branchId, departmentId])}
+              branches={branches}
+              initialBranchId={branchId}
+              initialDepartmentId={departmentId}
+            />
           </div>
           <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
             <Link href={`/memos/approvals?view=${view}`} className="rounded-xl border border-slate-300 px-4 py-2.5 text-center text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{tr("ล้างตัวกรอง")}</Link>

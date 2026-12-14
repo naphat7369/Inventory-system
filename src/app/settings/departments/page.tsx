@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect, useRef } from 'react';
 import { Building, Trash2, Edit2, Plus, X, Check, Upload, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
@@ -17,6 +18,7 @@ type Department = {
 const DEFAULT_LOGO = '/assets/branding/s-hotel-default-v1.png';
 
 export default function DepartmentsPage() {
+  const tr = useTranslation();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,13 +76,13 @@ export default function DepartmentsPage() {
 
   const handleFileUpload = async (file: File, isEditMode: boolean = false) => {
     if (file.size > 2 * 1024 * 1024) {
-      alert('File size exceeds 2MB limit');
+      alert(tr("File size exceeds 2MB limit"));
       return;
     }
 
     const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      alert('Only PNG, JPEG, and WEBP formats are supported');
+      alert(tr("Only PNG, JPEG, and WEBP formats are supported"));
       return;
     }
 
@@ -110,7 +112,7 @@ export default function DepartmentsPage() {
         setLogoAssetId(data.asset.id);
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to upload logo');
+      alert(tr.message(err instanceof Error ? err.message : 'Failed to upload logo'));
     } finally {
       if (isEditMode) setEditUploading(false);
       else setUploading(false);
@@ -143,12 +145,12 @@ export default function DepartmentsPage() {
       setLogoAssetId(null);
       fetchDepartments();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to create department');
+      alert(tr.message(err instanceof Error ? err.message : 'Failed to create department'));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this department?')) return;
+    if (!confirm(tr("Are you sure you want to delete this department?"))) return;
     try {
       const res = await fetch(`/api/departments/${id}`, { method: 'DELETE' });
       if (!res.ok) {
@@ -157,7 +159,7 @@ export default function DepartmentsPage() {
       }
       fetchDepartments();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to delete department');
+      alert(tr.message(err instanceof Error ? err.message : 'Failed to delete department'));
     }
   };
 
@@ -182,7 +184,7 @@ export default function DepartmentsPage() {
       setEditingId(null);
       fetchDepartments();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to update department');
+      alert(tr.message(err instanceof Error ? err.message : 'Failed to update department'));
     }
   };
 
@@ -199,25 +201,25 @@ export default function DepartmentsPage() {
     <div className="p-4 md:p-8 max-w-5xl mx-auto w-full">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold flex items-center gap-3">
-          <Building className="text-gray-600 dark:text-gray-400" /> Departments Management
+          <Building className="text-gray-600 dark:text-gray-400" /> {tr("Departments Management")}
         </h1>
         <Link href="/memos" className="text-indigo-600 hover:underline font-medium">
-          ← กลับหน้าแบบฟอร์มบันทึกข้อความ (Memos)
+          {tr("← กลับหน้าแบบฟอร์มบันทึกข้อความ (Memos)")}
         </Link>
       </div>
 
       {/* Add Department Box */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-4 md:p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-4">Add Department (เพิ่มแผนกใหม่)</h2>
+        <h2 className="text-lg font-semibold mb-4">{tr("Add Department (เพิ่มแผนกใหม่)")}</h2>
         <form onSubmit={handleCreate} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
-                ชื่อแผนก (ภาษาไทย) *
+                {tr("ชื่อแผนก (ภาษาไทย) *")}
               </label>
               <input
                 type="text"
-                placeholder="เช่น ฝ่ายเทคโนโลยีสารสนเทศ"
+                placeholder={tr("เช่น ฝ่ายเทคโนโลยีสารสนเทศ")}
                 required
                 value={name}
                 onChange={e => {
@@ -234,11 +236,11 @@ export default function DepartmentsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
-                รหัสแผนก (Code) *
+                {tr("รหัสแผนก (Code) *")}
               </label>
               <input
                 type="text"
-                placeholder="เช่น IT, ACC, FB"
+                placeholder={tr("เช่น IT, ACC, FB")}
                 required
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase())}
@@ -248,11 +250,11 @@ export default function DepartmentsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
-                ชื่อแผนก (ภาษาอังกฤษ) *
+                {tr("ชื่อแผนก (ภาษาอังกฤษ) *")}
               </label>
               <input
                 type="text"
-                placeholder="เช่น INFORMATION TECHNOLOGY DEPARTMENT"
+                placeholder={tr("เช่น INFORMATION TECHNOLOGY DEPARTMENT")}
                 required
                 value={nameEn}
                 onChange={e => setNameEn(e.target.value.toLocaleUpperCase('en-US'))}
@@ -267,14 +269,14 @@ export default function DepartmentsPage() {
               <div className="w-24 h-16 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg flex items-center justify-center p-1 overflow-hidden shadow-sm">
                 <img
                   src={logoUrl}
-                  alt="Logo preview"
+                  alt={tr("Logo preview")}
                   className="max-w-full max-h-full object-contain"
                 />
               </div>
               <div>
-                <div className="text-sm font-medium">Logo เริ่มต้นประจำแผนก</div>
+                <div className="text-sm font-medium">{tr("Logo เริ่มต้นประจำแผนก")}</div>
                 <div className="text-xs text-gray-500">
-                  {logoUrl === DEFAULT_LOGO ? 'ใช้ Default S Hotel Logo' : 'Logo ประจำแผนก'} (PNG, JPG, WEBP สูงสุด 2MB)
+                  {logoUrl === DEFAULT_LOGO ? tr("ใช้ Default S Hotel Logo") : tr("Logo ประจำแผนก")} {tr("(PNG, JPG, WEBP สูงสุด 2MB)")}
                 </div>
               </div>
             </div>
@@ -296,7 +298,7 @@ export default function DepartmentsPage() {
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
               >
-                <Upload size={14} /> {uploading ? 'กำลังอัปโหลด...' : 'อัปโหลด Logo ใหม่'}
+                <Upload size={14} /> {uploading ? tr("กำลังอัปโหลด...") : tr("อัปโหลด Logo ใหม่")}
               </button>
               {logoUrl !== DEFAULT_LOGO && (
                 <button
@@ -304,7 +306,7 @@ export default function DepartmentsPage() {
                   onClick={() => { setLogoUrl(DEFAULT_LOGO); setLogoAssetId(null); }}
                   className="px-3 py-1.5 text-xs text-gray-600 dark:text-gray-400 hover:underline flex items-center gap-1"
                 >
-                  <RotateCcw size={12} /> รีเซ็ตเป็น Default
+                  <RotateCcw size={12} /> {tr("รีเซ็ตเป็น Default")}
                 </button>
               )}
             </div>
@@ -314,7 +316,7 @@ export default function DepartmentsPage() {
             type="submit"
             className="w-full md:w-auto md:self-end px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2 text-sm shadow-sm"
           >
-            <Plus size={18} /> เพิ่มแผนก (Add Department)
+            <Plus size={18} /> {tr("เพิ่มแผนก (Add Department)")}
           </button>
         </form>
       </div>
@@ -322,20 +324,20 @@ export default function DepartmentsPage() {
       {/* Departments Table */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden w-full">
         {loading ? (
-          <div className="p-8 text-center text-gray-500">กำลังโหลดข้อมูล...</div>
+          <div className="p-8 text-center text-gray-500">{tr("กำลังโหลดข้อมูล...")}</div>
         ) : error ? (
-          <div className="p-8 text-center text-red-500">{error}</div>
+          <div className="p-8 text-center text-red-500">{tr.message(error)}</div>
         ) : (
           <div className="overflow-x-auto w-full">
             <table className="w-full text-left whitespace-nowrap">
               <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
                 <tr>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">Logo</th>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">Code</th>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">ชื่อแผนก</th>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">ชื่อแผนก (ภาษาอังกฤษ)</th>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">Status</th>
-                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-32">Actions</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">{tr("Logo")}</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">{tr("Code")}</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">{tr("ชื่อแผนก")}</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">{tr("ชื่อแผนก (ภาษาอังกฤษ)")}</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">{tr("Status")}</th>
+                  <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-32">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -345,7 +347,7 @@ export default function DepartmentsPage() {
                       <>
                         <td className="p-4">
                           <div className="w-16 h-12 bg-white dark:bg-slate-800 border rounded flex items-center justify-center p-1 mb-1">
-                            <img src={editLogoUrl} alt="Logo" className="max-w-full max-h-full object-contain" />
+                            <img src={editLogoUrl} alt={tr("Logo")} className="max-w-full max-h-full object-contain" />
                           </div>
                           <input
                             type="file"
@@ -363,7 +365,7 @@ export default function DepartmentsPage() {
                             disabled={editUploading}
                             className="text-[11px] text-indigo-600 hover:underline block"
                           >
-                            {editUploading ? 'Uploading...' : 'เปลี่ยนรูป'}
+                            {editUploading ? tr("Uploading...") : tr("เปลี่ยนรูป")}
                           </button>
                         </td>
                         <td className="p-4 font-medium text-gray-500">{dept.code}</td>
@@ -399,15 +401,15 @@ export default function DepartmentsPage() {
                               className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
                             />
                             <span className={editIsActive ? "text-green-600 text-xs font-semibold" : "text-gray-500 text-xs"}>
-                              {editIsActive ? 'Active' : 'Inactive'}
+                              {editIsActive ? tr("Active") : tr("Inactive")}
                             </span>
                           </label>
                         </td>
                         <td className="p-4 flex items-center gap-2">
-                          <button onClick={() => handleUpdate(dept.id)} className="text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/30 transition-colors" title="Save">
+                          <button onClick={() => handleUpdate(dept.id)} className="text-green-600 hover:text-green-700 p-2 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/30 transition-colors" title={tr("Save")}>
                             <Check size={18} />
                           </button>
-                          <button onClick={() => setEditingId(null)} className="text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Cancel">
+                          <button onClick={() => setEditingId(null)} className="text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title={tr("Cancel")}>
                             <X size={18} />
                           </button>
                         </td>
@@ -430,14 +432,14 @@ export default function DepartmentsPage() {
                         </td>
                         <td className="p-4">
                           <span className={`px-2 py-1 text-xs rounded-full font-medium ${dept.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'}`}>
-                            {dept.isActive ? 'Active' : 'Inactive'}
+                            {dept.isActive ? tr("Active") : tr("Inactive")}
                           </span>
                         </td>
                         <td className="p-4 flex items-center gap-2">
-                          <button onClick={() => startEdit(dept)} className="text-indigo-600 hover:text-indigo-800 p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors" title="Edit">
+                          <button onClick={() => startEdit(dept)} className="text-indigo-600 hover:text-indigo-800 p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors" title={tr("Edit")}>
                             <Edit2 size={18} />
                           </button>
-                          <button onClick={() => handleDelete(dept.id)} className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors" title="Delete">
+                          <button onClick={() => handleDelete(dept.id)} className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors" title={tr("Delete")}>
                             <Trash2 size={18} />
                           </button>
                         </td>
@@ -447,7 +449,7 @@ export default function DepartmentsPage() {
                 ))}
                 {departments.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">ยังไม่มีแผนกในระบบ</td>
+                    <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">{tr("ยังไม่มีแผนกในระบบ")}</td>
                   </tr>
                 )}
               </tbody>

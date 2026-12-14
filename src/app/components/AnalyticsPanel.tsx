@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { InteractivePieChart } from './InteractivePieChart';
 import { DashboardMultiFilter } from './DashboardMultiFilter';
@@ -6,6 +7,7 @@ import { AlertCircle, Clock, Wrench } from 'lucide-react';
 import Link from 'next/link';
 
 export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: string]: string | undefined } }) {
+  const tr = await getTranslation();
   const { statusFilter, categoryId, propertyId } = searchParams;
 
   const statusFilterArray = statusFilter ? statusFilter.split(',') : undefined;
@@ -46,7 +48,7 @@ export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: s
   
   const statusChartData = statuses.map(s => ({
     id: s.status,
-    name: s.status,
+    name: tr(s.status),
     value: s._count.id
   }));
 
@@ -122,15 +124,15 @@ export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: s
     <>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
         <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm">
-          <InteractivePieChart data={statusChartData} paramKey="statusFilter" title="Assets by Status" />
+          <InteractivePieChart data={statusChartData} paramKey="statusFilter" title={tr("Assets by Status")} />
         </div>
 
         <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm">
-          <InteractivePieChart data={categoryChartData} paramKey="categoryId" title="Assets by Category" />
+          <InteractivePieChart data={categoryChartData} paramKey="categoryId" title={tr("Assets by Category")} />
         </div>
 
         <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm">
-          <InteractivePieChart data={propertyChartData} paramKey="propertyId" title="Assets by Property" />
+          <InteractivePieChart data={propertyChartData} paramKey="propertyId" title={tr("Assets by Property")} />
         </div>
       </div>
 
@@ -139,13 +141,13 @@ export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: s
         <div className="bg-bg border border-border rounded-none md:rounded-sm flex flex-col">
           <div className="p-6 border-b border-border flex items-center gap-2">
             <AlertCircle size={18} className="text-accent-primary" />
-            <h2 className="font-display uppercase tracking-widest text-[0.8rem] text-text">Action Alerts (Unfiltered)</h2>
+            <h2 className="font-display uppercase tracking-widest text-[0.8rem] text-text">{tr("Action Alerts (Unfiltered)")}</h2>
           </div>
           
           <div className="p-0 overflow-y-auto max-h-[300px]">
             {overdueRepairs.length === 0 && expiringLicenses.length === 0 ? (
               <div className="p-6 text-text/50 font-mono text-sm">
-                [ All systems normal. No pending alerts. ]
+                {tr("[ All systems normal. No pending alerts. ]")}
               </div>
             ) : (
               <ul className="divide-y divide-border">
@@ -158,8 +160,8 @@ export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: s
                           <Wrench size={16} />
                         </div>
                         <div>
-                          <p className="font-medium text-text text-sm">Overdue Repair: {repair.asset.assetId}</p>
-                          <p className="text-text/70 text-xs mt-1">Pending for {days} days ({repair.status.replace(/_/g, ' ')})</p>
+                          <p className="font-medium text-text text-sm">{tr("Overdue Repair:")} {repair.asset.assetId}</p>
+                          <p className="text-text/70 text-xs mt-1">{tr("Pending for")} {days} {tr("days (")}{tr(repair.status)})</p>
                         </div>
                       </Link>
                     </li>
@@ -175,8 +177,8 @@ export async function AnalyticsPanel({ searchParams }: { searchParams: { [key: s
                           <Clock size={16} />
                         </div>
                         <div>
-                          <p className="font-medium text-text text-sm">License Expiring: {license.name}</p>
-                          <p className="text-text/70 text-xs mt-1">Expires in {daysLeft} days</p>
+                          <p className="font-medium text-text text-sm">{tr("License Expiring:")} {license.name}</p>
+                          <p className="text-text/70 text-xs mt-1">{tr("Expires in")} {daysLeft} {tr("days")}</p>
                         </div>
                       </Link>
                     </li>

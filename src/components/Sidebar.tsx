@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageSwitcher, useTranslation } from '@/i18n/client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Package, Settings, Users, User, Key, Menu, X, Wrench, ArrowLeftRight, Boxes, FileText, FileCheck2, PenLine, ShieldCheck, Mail } from 'lucide-react';
@@ -10,6 +11,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 import type { JWTPayload } from 'jose';
 
 export function Sidebar({ user }: { user: JWTPayload }) {
+  const tr = useTranslation();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [expiringCount, setExpiringCount] = useState<number>(0);
@@ -63,18 +65,24 @@ export function Sidebar({ user }: { user: JWTPayload }) {
     .filter((link) => pathname === link.href || (link.href !== '/' && pathname.startsWith(`${link.href}/`)))
     .sort((first, second) => second.href.length - first.href.length)[0]?.href;
 
+  const brand = (
+    <span className="sidebar-brand">
+      <FileText className="sidebar-brand-icon hidden" aria-hidden="true" />
+      <span>E-Documents<span className="sidebar-brand-suffix"> {tr("System")}</span></span>
+    </span>
+  );
 
   return (
-    <div suppressHydrationWarning className="contents">
+    <div suppressHydrationWarning className="app-sidebar contents">
       {/* Mobile Header */}
-      <div suppressHydrationWarning className="md:hidden flex items-center justify-between bg-gray-900 text-white p-4 w-full print:hidden z-30 relative shadow-sm">
-        <div suppressHydrationWarning className="text-xl font-bold">E-Documents System</div>
+      <div suppressHydrationWarning data-sidebar-bar className="md:hidden flex items-center justify-between bg-gray-900 text-white p-4 w-full print:hidden z-30 relative shadow-sm">
+        <div suppressHydrationWarning className="text-xl font-bold">{brand}</div>
         <div suppressHydrationWarning className="flex items-center gap-1">
           <NotificationBell initialUnreadCount={Number(user.unreadNotificationCount ?? 0)} />
           <ThemeToggle />
           <button 
             onClick={() => setIsOpen(true)}
-            aria-label="Open Menu"
+            aria-label={tr("Open Menu")}
             aria-expanded={isOpen}
             className="p-2 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
           >
@@ -93,13 +101,13 @@ export function Sidebar({ user }: { user: JWTPayload }) {
       )}
 
       {/* Sidebar Panel */}
-      <div suppressHydrationWarning className={`fixed inset-y-0 left-0 z-50 flex flex-col w-64 bg-gray-900 text-white min-h-screen print:hidden transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} dark:border-r dark:border-slate-800 shadow-[4px_0_24px_rgba(0,0,0,0.1)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)]`}>
+      <div suppressHydrationWarning data-sidebar-panel className={`fixed inset-y-0 left-0 z-50 flex flex-col w-64 bg-gray-900 text-white min-h-screen print:hidden transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} dark:border-r dark:border-slate-800 shadow-[4px_0_24px_rgba(0,0,0,0.1)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)]`}>
         <div suppressHydrationWarning className="p-4 text-xl font-bold border-b border-gray-800 flex justify-between items-center">
-          <span suppressHydrationWarning>E-Documents System</span>
+          {brand}
           <div className="ml-auto mr-2 hidden md:block"><NotificationBell initialUnreadCount={Number(user.unreadNotificationCount ?? 0)} /></div>
           <button 
             onClick={() => setIsOpen(false)}
-            aria-label="Close Menu"
+            aria-label={tr("Close Menu")}
             className="md:hidden p-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition-colors"
           >
             <X size={20} />
@@ -112,16 +120,17 @@ export function Sidebar({ user }: { user: JWTPayload }) {
           
           return (
             <div key={link.name}>
-            {'section' in link && link.section && <div className="px-3 pt-4 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">{link.section}</div>}
+            {'section' in link && link.section && <div className="px-3 pt-4 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">{tr(link.section)}</div>}
             <Link
               href={link.href}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => setIsOpen(false)}
               className={`flex items-center space-x-3 p-3 rounded-lg transition-colors ${
                 isActive ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white'
               }`}
             >
               <Icon size={20} />
-              <span className="flex-1">{link.name}</span>
+              <span className="flex-1">{tr(link.name)}</span>
               {typeof link.badge === 'number' && link.badge > 0 && (
                 <span className="bg-red-500 text-white text-xs font-extrabold px-2 py-0.5 rounded-full shadow-sm">
                   {link.badge}
@@ -135,6 +144,7 @@ export function Sidebar({ user }: { user: JWTPayload }) {
       </nav>
 
       <div className="p-4 border-t border-gray-800">
+        <div className="mb-3"><LanguageSwitcher /></div>
         <div className="flex items-center justify-between mb-4 px-2">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-300">
@@ -142,14 +152,14 @@ export function Sidebar({ user }: { user: JWTPayload }) {
             </div>
             <div>
               <p className="text-sm font-medium">{String(user.username ?? '')}</p>
-              <p className="text-xs text-gray-500">{String(user.role ?? '')}</p>
+              <p className="text-xs text-gray-500">{tr(String(user.role ?? ''))}</p>
             </div>
           </div>
           <ThemeToggle />
         </div>
         <form action={logout}>
           <button type="submit" className="flex items-center space-x-3 p-3 w-full rounded-lg transition-colors text-red-400 hover:bg-gray-800 hover:text-red-300 font-medium">
-            <span>Log Out</span>
+            <span>{tr("Log Out")}</span>
           </button>
         </form>
       </div>

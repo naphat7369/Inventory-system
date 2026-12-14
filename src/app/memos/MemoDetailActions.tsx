@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Edit, CheckCircle, Printer, Copy, XCircle, Trash2, CheckCircle2, AlertCircle, Loader2, BookmarkPlus, ShieldCheck } from 'lucide-react';
@@ -35,6 +36,7 @@ export function MemoDetailActions({
   canReuseMemoActions = false,
   emailSendCount = 0,
 }: MemoDetailActionsProps) {
+  const tr = useTranslation();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -350,7 +352,7 @@ export function MemoDetailActions({
           onClick={handlePrint} 
           className="flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition-colors"
         >
-          <Printer size={18} /> พิมพ์
+          <Printer size={18} /> {tr("พิมพ์")}
         </button>
 
         {officialPdfReady && (
@@ -358,7 +360,7 @@ export function MemoDetailActions({
             href={`/api/memos/${memoId}/official-pdf`}
             className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white transition-colors hover:bg-emerald-700"
           >
-            <ShieldCheck size={18} /> ดาวน์โหลด Official PDF
+            <ShieldCheck size={18} /> {tr("ดาวน์โหลด Official PDF")}
           </a>
         )}
 
@@ -371,7 +373,7 @@ export function MemoDetailActions({
             onClick={() => router.push(`/memos/${memoId}/edit`)} 
             className="flex items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-lg font-medium transition-colors"
           >
-            <Edit size={18} /> แก้ไข
+            <Edit size={18} /> {tr("แก้ไข")}
           </button>
         )}
 
@@ -381,7 +383,7 @@ export function MemoDetailActions({
             disabled={loading} 
             className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
           >
-            <CheckCircle size={18} /> ออกเลขเอกสาร
+            <CheckCircle size={18} /> {tr("ออกเลขเอกสาร")}
           </button>
         )}
 
@@ -391,7 +393,7 @@ export function MemoDetailActions({
             disabled={loading}
             className="flex items-center gap-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
           >
-            <Copy size={18} /> ทำสำเนา
+            <Copy size={18} /> {tr("ทำสำเนา")}
           </button>
         )}
 
@@ -401,7 +403,7 @@ export function MemoDetailActions({
             disabled={loading} 
             className="flex items-center gap-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
           >
-            <BookmarkPlus size={18} /> เซฟเป็นเทมเพลตลายเซ็น
+            <BookmarkPlus size={18} /> {tr("เซฟเป็นเทมเพลตลายเซ็น")}
           </button>
         )}
 
@@ -411,7 +413,7 @@ export function MemoDetailActions({
             disabled={loading} 
             className="flex items-center gap-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
           >
-            <XCircle size={18} /> ยกเลิกเอกสาร
+            <XCircle size={18} /> {tr("ยกเลิกเอกสาร")}
           </button>
         )}
 
@@ -421,10 +423,10 @@ export function MemoDetailActions({
             onClick={() => setIsDeleteOpen(true)} 
             disabled={loading} 
             className="flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 cursor-pointer"
-            title={status === 'DRAFT' ? 'ลบแบบร่างถาวร' : 'นำออกจากรายการปกติ'}
-            aria-label={status === 'DRAFT' ? 'ลบแบบร่างถาวร' : 'นำออกจากรายการปกติ'}
+            title={status === 'DRAFT' ? tr("ลบแบบร่างถาวร") : tr("นำออกจากรายการปกติ")}
+            aria-label={status === 'DRAFT' ? tr("ลบแบบร่างถาวร") : tr("นำออกจากรายการปกติ")}
           >
-            <Trash2 size={18} /> {status === 'DRAFT' ? 'ลบแบบร่าง' : 'นำออกจากรายการ'}
+            <Trash2 size={18} /> {status === 'DRAFT' ? tr("ลบแบบร่าง") : tr("นำออกจากรายการ")}
           </button>
         )}
       </div>
@@ -447,10 +449,10 @@ export function MemoDetailActions({
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center gap-3 text-green-600 dark:text-green-400 font-bold text-lg">
               <CheckCircle className="w-6 h-6 shrink-0" />
-              <span>ยืนยันการออกเลขเอกสาร</span>
+              <span>{tr("ยืนยันการออกเลขเอกสาร")}</span>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              เมื่อออกเลขแล้วจะไม่สามารถแก้ไขแผนกได้ และเลขเอกสารจะถูกออกและบันทึกถาวร ยืนยันการออกเลขเอกสารนี้หรือไม่?
+              {tr("เมื่อออกเลขแล้วจะไม่สามารถแก้ไขแผนกได้ และเลขเอกสารจะถูกออกและบันทึกถาวร ยืนยันการออกเลขเอกสารนี้หรือไม่?")}
             </p>
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
@@ -459,7 +461,7 @@ export function MemoDetailActions({
                 onClick={() => setConfirmFinalizeOpen(false)}
                 className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition disabled:opacity-50"
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="button"
@@ -468,7 +470,7 @@ export function MemoDetailActions({
                 className="px-5 py-2 text-sm font-bold text-white bg-green-600 hover:bg-green-700 rounded-xl shadow-xs transition disabled:opacity-50 flex items-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>ยืนยันออกเลข</span>
+                <span>{tr("ยืนยันออกเลข")}</span>
               </button>
             </div>
           </div>
@@ -481,10 +483,10 @@ export function MemoDetailActions({
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center gap-3 text-yellow-600 dark:text-yellow-400 font-bold text-lg">
               <XCircle className="w-6 h-6 shrink-0" />
-              <span>ยืนยันการยกเลิกเอกสาร</span>
+              <span>{tr("ยืนยันการยกเลิกเอกสาร")}</span>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              สถานะเอกสารจะถูกเปลี่ยนเป็น CANCELLED ถาวร คุณแน่ใจหรือไม่ว่าต้องการยกเลิกเอกสารนี้?
+              {tr("สถานะเอกสารจะถูกเปลี่ยนเป็น CANCELLED ถาวร คุณแน่ใจหรือไม่ว่าต้องการยกเลิกเอกสารนี้?")}
             </p>
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
@@ -493,7 +495,7 @@ export function MemoDetailActions({
                 onClick={() => setConfirmCancelOpen(false)}
                 className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition disabled:opacity-50"
               >
-                ย้อนกลับ
+                {tr("ย้อนกลับ")}
               </button>
               <button
                 type="button"
@@ -502,7 +504,7 @@ export function MemoDetailActions({
                 className="px-5 py-2 text-sm font-bold text-white bg-yellow-600 hover:bg-yellow-700 rounded-xl shadow-xs transition disabled:opacity-50 flex items-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>ยืนยันยกเลิก</span>
+                <span>{tr("ยืนยันยกเลิก")}</span>
               </button>
             </div>
           </div>
@@ -525,7 +527,7 @@ export function MemoDetailActions({
           ) : (
             <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
           )}
-          <span>{toast.message}</span>
+          <span>{tr.message(toast.message)}</span>
         </div>
       )}
 
@@ -537,19 +539,19 @@ export function MemoDetailActions({
               <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center">
                 <BookmarkPlus size={20} />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">บันทึกเป็นเทมเพลต</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">{tr("บันทึกเป็นเทมเพลต")}</h3>
             </div>
             
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                ตั้งชื่อเทมเพลตชุดลายเซ็นนี้
+                {tr("ตั้งชื่อเทมเพลตชุดลายเซ็นนี้")}
               </label>
               <input
                 type="text"
                 autoFocus
                 value={saveTemplateName}
                 onChange={(e) => setSaveTemplateName(e.target.value)}
-                placeholder="เช่น หัวหน้าแผนกบุคคล"
+                placeholder={tr("เช่น หัวหน้าแผนกบุคคล")}
                 className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-800 text-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -567,7 +569,7 @@ export function MemoDetailActions({
                 className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
                 disabled={loading}
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="button"
@@ -576,7 +578,7 @@ export function MemoDetailActions({
                 className="px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {loading && <Loader2 size={16} className="animate-spin" />}
-                บันทึก
+                {tr("บันทึก")}
               </button>
             </div>
           </div>

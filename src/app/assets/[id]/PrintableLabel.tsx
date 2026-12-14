@@ -1,4 +1,5 @@
 'use client';
+import { useTranslation } from '@/i18n/client';
 
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -7,6 +8,7 @@ import { Printer } from 'lucide-react';
 import { updateAssetStatus } from '@/app/actions';
 
 export default function PrintableLabel({ asset, role }: { asset: any, role?: string }) {
+  const tr = useTranslation();
   const componentRef = useRef(null);
   const [browserOrigin, setBrowserOrigin] = useState('');
 
@@ -28,7 +30,7 @@ export default function PrintableLabel({ asset, role }: { asset: any, role?: str
           onClick={() => handlePrint()}
           className="flex items-center gap-2 bg-gray-800 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-900 transition-colors"
         >
-          <Printer size={20} /> Print Label
+          <Printer size={20} /> {tr("Print Label")}
         </button>
         
         {role === 'ADMIN' ? (
@@ -37,10 +39,10 @@ export default function PrintableLabel({ asset, role }: { asset: any, role?: str
             value={asset.status}
             onChange={(e) => updateAssetStatus(asset.id, e.target.value)}
           >
-            <option value="Available">Available</option>
-            <option value="In-use">In-use</option>
-            <option value="Repairing">Repairing</option>
-            <option value="Disposed">Disposed</option>
+            <option value="Available">{tr("Available")}</option>
+            <option value="In-use">{tr("In-use")}</option>
+            <option value="Repairing">{tr("Repairing")}</option>
+            <option value="Disposed">{tr("Disposed")}</option>
           </select>
         ) : (
           <div className={`px-4 py-2 rounded-lg font-medium border ${
@@ -49,7 +51,7 @@ export default function PrintableLabel({ asset, role }: { asset: any, role?: str
             asset.status === 'Repairing' ? 'bg-orange-50 text-orange-700 border-orange-200' :
             'bg-gray-50 dark:bg-slate-800/50 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700'
           }`}>
-            {asset.status}
+            {tr(asset.status)}
           </div>
         )}
       </div>

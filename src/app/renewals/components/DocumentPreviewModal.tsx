@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState } from 'react';
 import { X, Download, ZoomIn, ZoomOut, RotateCcw, Maximize, ExternalLink } from 'lucide-react';
 
@@ -16,6 +17,7 @@ interface DocumentPreviewModalProps {
 }
 
 export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPreviewModalProps) {
+  const tr = useTranslation();
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
@@ -42,7 +44,7 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800 bg-gray-950/80 rounded-t-xl">
           <div className="flex items-center gap-3 overflow-hidden">
             <span className="text-xs px-2 py-1 bg-blue-600/30 text-blue-300 border border-blue-500/40 rounded-md font-medium shrink-0">
-              {attachment.attachmentCategory || 'Document'}
+              {attachment.attachmentCategory ? tr(attachment.attachmentCategory) : tr("Document")}
             </span>
             <h3 className="font-semibold text-gray-100 truncate text-sm sm:text-base" title={attachment.fileName}>
               {attachment.fileName}
@@ -60,7 +62,7 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
                 <button
                   onClick={handleZoomOut}
                   className="p-1.5 hover:bg-gray-700 rounded transition-colors"
-                  title="Zoom Out"
+                  title={tr("Zoom Out")}
                 >
                   <ZoomOut size={16} />
                 </button>
@@ -68,14 +70,14 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
                 <button
                   onClick={handleZoomIn}
                   className="p-1.5 hover:bg-gray-700 rounded transition-colors"
-                  title="Zoom In"
+                  title={tr("Zoom In")}
                 >
                   <ZoomIn size={16} />
                 </button>
                 <button
                   onClick={handleResetZoom}
                   className="p-1.5 hover:bg-gray-700 rounded transition-colors border-l border-gray-700 ml-1"
-                  title="Reset Zoom"
+                  title={tr("Reset Zoom")}
                 >
                   <RotateCcw size={14} />
                 </button>
@@ -85,7 +87,7 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
             <button
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="p-2 text-gray-300 hover:bg-gray-800 rounded-lg transition-colors hidden sm:flex"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              title={isFullscreen ? tr("Exit Fullscreen") : tr("Fullscreen")}
             >
               <Maximize size={18} />
             </button>
@@ -96,7 +98,7 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
               className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors"
             >
               <Download size={16} />
-              <span className="hidden sm:inline">ดาวน์โหลด</span>
+              <span className="hidden sm:inline">{tr("ดาวน์โหลด")}</span>
             </a>
 
             <button
@@ -127,15 +129,15 @@ export function DocumentPreviewModal({ isOpen, onClose, attachment }: DocumentPr
             </div>
           ) : (
             <div className="text-center p-8 bg-gray-900 rounded-xl border border-gray-800 max-w-md">
-              <p className="text-gray-300 font-medium mb-2">ไม่สามารถพรีวิวไฟล์ประเภทนี้ได้โดยตรง</p>
-              <p className="text-xs text-gray-400 mb-6">กรุณากดปุ่มดาวน์โหลดด้านบนเพื่อเปิดดูเอกสาร</p>
+              <p className="text-gray-300 font-medium mb-2">{tr("ไม่สามารถพรีวิวไฟล์ประเภทนี้ได้โดยตรง")}</p>
+              <p className="text-xs text-gray-400 mb-6">{tr("กรุณากดปุ่มดาวน์โหลดด้านบนเพื่อเปิดดูเอกสาร")}</p>
               <a
                 href={downloadUrl}
                 download={attachment.fileName}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium"
               >
                 <Download size={18} />
-                ดาวน์โหลดเอกสาร
+                {tr("ดาวน์โหลดเอกสาร")}
               </a>
             </div>
           )}

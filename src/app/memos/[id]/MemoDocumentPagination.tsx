@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/i18n/client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { cleanAndCropSignatureImage } from '@/lib/signature-image';
@@ -137,6 +138,7 @@ export function MemoDocumentPagination({
 }: MemoDocumentPaginationProps) {
   const [pages, setPages] = useState<PageData[]>([]);
   const [isPaginating, setIsPaginating] = useState<boolean>(true);
+  const tr = useTranslation();
   const [viewportWidth, setViewportWidth] = useState(A4_WIDTH_PX);
   const [rotation, setRotation] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -498,13 +500,13 @@ export function MemoDocumentPagination({
       {isPaginating && (
         <div className="py-6 text-slate-500 font-medium text-sm flex items-center justify-center gap-2 print:hidden">
           <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
-          <span>กำลังจัดหน้าเอกสาร...</span>
+          <span>{tr("กำลังจัดหน้าเอกสาร...")}</span>
         </div>
       )}
 
       {/* Accuracy Disclaimer Banner */}
       <div className="max-w-[210mm] w-full text-xs text-slate-500 mb-4 px-2 print:hidden text-center sm:text-left">
-        * หน้า Preview และ PDF ใช้ Layout และ CSS ชุดเดียวกัน เพื่อให้ตำแหน่งแบ่งหน้าใกล้เคียงกันมากที่สุด โดยแนะนำให้พิมพ์ด้วยกระดาษ A4, Scale 100%, Margins None, ปิด Headers and Footers และเปิด Background graphics
+        {tr("Print the preview on A4 at 100% scale with no margins. Turn off headers and footers and enable background graphics.")}
       </div>
 
       {/* Rendered A4 Page Sheets */}

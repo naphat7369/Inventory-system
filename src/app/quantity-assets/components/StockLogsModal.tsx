@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useEffect, useState } from 'react';
 import { X, History, User, Clock, RefreshCw, AlertCircle, FileText, Tag, ChevronRight } from 'lucide-react';
 import { getQuantityStockLogs } from '@/app/actions';
@@ -16,6 +17,7 @@ interface StockLogsModalProps {
 }
 
 export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) {
+  const tr = useTranslation();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) 
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 font-bold text-lg">
             <History className="w-5 h-5" />
-            <span>ประวัติการปรับปรุงสต็อก (Stock Adjustment Audit Log)</span>
+            <span>{tr("ประวัติการปรับปรุงสต็อก (Stock Adjustment Audit Log)")}</span>
           </div>
           <button
             onClick={onClose}
@@ -74,24 +76,24 @@ export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) 
               </div>
             </div>
             <span className="text-xs bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold px-3 py-1 rounded-full">
-              {logs.length} รายการบันทึก
+              {logs.length} {tr("รายการบันทึก")}
             </span>
           </div>
 
           {loading ? (
             <div className="p-12 text-center text-slate-400 space-y-2">
               <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-600" />
-              <p className="text-xs font-mono">กำลังดึงประวัติการปรับปรุงสต็อก...</p>
+              <p className="text-xs font-mono">{tr("กำลังดึงประวัติการปรับปรุงสต็อก...")}</p>
             </div>
           ) : error ? (
             <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-2xl flex items-center gap-3 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-5 h-5 shrink-0" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           ) : logs.length === 0 ? (
             <div className="p-12 text-center text-slate-400 space-y-2 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
               <FileText className="w-8 h-8 mx-auto opacity-30" />
-              <p className="text-sm">ยังไม่มีประวัติการปรับปรุงสต็อกย้อนหลังสำหรับอุปกรณ์นี้</p>
+              <p className="text-sm">{tr("ยังไม่มีประวัติการปรับปรุงสต็อกย้อนหลังสำหรับอุปกรณ์นี้")}</p>
             </div>
           ) : (
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
@@ -112,7 +114,7 @@ export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) 
 
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
                         <User className="w-3.5 h-3.5 text-slate-400" />
-                        <span>โดยคุณ <span className="text-indigo-600 dark:text-indigo-400">{log.username}</span></span>
+                        <span>{tr("โดยคุณ")} <span className="text-indigo-600 dark:text-indigo-400">{log.username}</span></span>
                         <span className="text-[10px] bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-full font-mono">
                           {log.action}
                         </span>
@@ -120,16 +122,16 @@ export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) 
                     </div>
 
                     <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium pt-1">
-                      {log.details || 'ไม่มีรายละเอียดบันทึกเพิ่มเติม'}
+                      {log.details || tr("ไม่มีรายละเอียดบันทึกเพิ่มเติม")}
                     </div>
 
                     {oldVal && newVal && (
                       <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-mono">
                         <span className="bg-slate-200/70 dark:bg-slate-700/70 px-2 py-0.5 rounded-md text-slate-700 dark:text-slate-300">
-                          สต็อกรวมเดิม: {oldVal.totalQuantity} ➔ ใหม่: {newVal.totalQuantity} ชิ้น
+                          {tr("สต็อกรวมเดิม:")} {oldVal.totalQuantity} {tr("➔ ใหม่:")} {newVal.totalQuantity} {tr("ชิ้น")}
                         </span>
                         <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded-md">
-                          พร้อมยืมเดิม: {oldVal.availableQuantity} ➔ ใหม่: {newVal.availableQuantity} ชิ้น
+                          {tr("พร้อมยืมเดิม:")} {oldVal.availableQuantity} {tr("➔ ใหม่:")} {newVal.availableQuantity} {tr("ชิ้น")}
                         </span>
                       </div>
                     )}
@@ -145,7 +147,7 @@ export function StockLogsModal({ isOpen, onClose, asset }: StockLogsModalProps) 
               onClick={onClose}
               className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm rounded-xl transition"
             >
-              ปิดหน้าต่าง
+              {tr("ปิดหน้าต่าง")}
             </button>
           </div>
         </div>

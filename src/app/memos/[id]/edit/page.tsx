@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { MemoForm } from '../../MemoForm';
@@ -7,6 +8,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getAttachmentLimits } from '@/lib/memo-attachments';
 
 export default async function EditMemoPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTranslation();
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -64,16 +66,16 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="p-4 md:p-8 max-w-[1700px] mx-auto w-full">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
         <h1 className="text-3xl font-bold flex items-center gap-3">
-          <FileText className="text-blue-600" /> Edit Memo {memo.documentNo ? `(${memo.documentNo})` : ''}
+          <FileText className="text-blue-600" /> {tr("แก้ไข Memo")} {memo.documentNo ? `(${memo.documentNo})` : ''}
         </h1>
         <div className="flex gap-4">
           <Link href={`/memos/${id}`} className="text-blue-600 hover:underline font-medium">
-            View Memo
+            {tr("ดู Memo")}
           </Link>
           <Link href="/memos" className="text-gray-600 hover:underline font-medium">
-            Back to Memos
+            {tr("กลับไปหน้ารายการ")}
           </Link>
         </div>
       </div>

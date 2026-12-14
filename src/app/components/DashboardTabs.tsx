@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { Package, Boxes, Building, Activity, Clock } from 'lucide-react';
 
@@ -16,6 +17,7 @@ export function DashboardTabs({
   departmentStatsComponent,
   recentActivityComponent,
 }: DashboardTabsProps) {
+  const tr = useTranslation();
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'QUANTITY_STOCK' | 'DEPARTMENT_STATS' | 'RECENT_ACTIVITY'>('OVERVIEW');
 
   const tabs = [
@@ -74,9 +76,9 @@ export function DashboardTabs({
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="overflow-hidden">
-                  <div className="font-bold text-xs leading-tight truncate">{tab.label}</div>
+                  <div className="font-bold text-xs leading-tight truncate">{tr(tab.label)}</div>
                   <div className={`text-[9px] uppercase font-mono tracking-wider truncate ${isActive ? 'text-indigo-100' : 'text-text/50'}`}>
-                    {tab.sublabel}
+                    {tr(tab.sublabel)}
                   </div>
                 </div>
               </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useEffect, useRef, useState } from 'react';
 import { Maximize, Minimize, RotateCcw, RotateCw, Scan, ZoomIn, ZoomOut } from 'lucide-react';
 
@@ -26,6 +27,7 @@ type PdfDocument = {
 };
 
 export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
+  const tr = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef({ rotation: 0, zoom: 100 });
   const scheduleRenderRef = useRef<(() => void) | null>(null);
@@ -75,7 +77,7 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
         canvas.style.width = `${cssWidth}px`;
         canvas.style.height = `${Math.ceil(originalViewport.height * cssScale)}px`;
         canvas.className = 'block max-w-none bg-white shadow-sm';
-        canvas.setAttribute('aria-label', `${fileName} หน้า ${pageNumber}`);
+        canvas.setAttribute('aria-label', tr("{0} หน้า {1}", fileName, pageNumber));
         await page.render({ canvas, canvasContext: context, viewport: renderViewport }).promise;
         if (cancelled || currentVersion !== renderVersion) return;
         fragment.appendChild(canvas);
@@ -132,15 +134,15 @@ export function PdfPages({ url, fileName }: { url: string; fileName: string }) {
       resizeObserver?.disconnect();
       void document?.destroy();
     };
-  }, [fileName, url]);
+  }, [fileName, url, tr]);
 
   return (
     <div data-document-view className="relative w-full min-w-0">
       {status === 'ready' && (
         <DocumentViewToolbar zoom={zoom} setZoom={setZoom} setRotation={setRotation} />
       )}
-      {status === 'loading' && <div className="grid min-h-48 place-items-center bg-white text-sm text-slate-500">กำลังแสดง PDF…</div>}
-      {status === 'error' && <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-rose-600">ไม่สามารถแสดง PDF นี้ได้</div>}
+      {status === 'loading' && <div className="grid min-h-48 place-items-center bg-white text-sm text-slate-500">{tr("กำลังแสดง PDF…")}</div>}
+      {status === 'error' && <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-rose-600">{tr("ไม่สามารถแสดง PDF นี้ได้")}</div>}
       <div ref={containerRef} className={`w-full space-y-4 overflow-x-auto ${status !== 'ready' ? 'absolute inset-x-0 top-0 invisible' : ''}`} />
     </div>
   );
@@ -151,6 +153,7 @@ export function DocumentViewToolbar({ zoom, setZoom, setRotation }: {
   setZoom: React.Dispatch<React.SetStateAction<number>>;
   setRotation: React.Dispatch<React.SetStateAction<number>>;
 }) {
+  const tr = useTranslation();
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -175,14 +178,14 @@ export function DocumentViewToolbar({ zoom, setZoom, setRotation }: {
   }
 
   return (
-    <div ref={toolbarRef} data-document-toolbar role="group" aria-label="เครื่องมือดูเอกสาร" className="z-10 mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-sm print:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-    <PdfTool label="หมุนซ้าย 90°" icon={RotateCcw} onClick={() => setRotation((value) => (value + 270) % 360)} />
-    <PdfTool label="หมุนขวา 90°" icon={RotateCw} onClick={() => setRotation((value) => (value + 90) % 360)} />
-    <PdfTool label="ซูมออก" icon={ZoomOut} disabled={zoom <= 50} onClick={() => setZoom((value) => value - 25)} />
-    <output className="min-w-12 text-center text-xs tabular-nums" aria-label="ระดับซูม">{zoom}%</output>
-    <PdfTool label="ซูมเข้า" icon={ZoomIn} disabled={zoom >= 200} onClick={() => setZoom((value) => value + 25)} />
-    <PdfTool label="พอดีหน้าจอ" icon={Scan} disabled={zoom === 100} onClick={() => setZoom(100)} />
-    <PdfTool label={expanded ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'} icon={expanded ? Minimize : Maximize} onClick={() => void toggleFullscreen()} />
+    <div ref={toolbarRef} data-document-toolbar role="group" aria-label={tr("เครื่องมือดูเอกสาร")} className="z-10 mb-3 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 shadow-sm print:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+    <PdfTool label={tr("หมุนซ้าย 90°")} icon={RotateCcw} onClick={() => setRotation((value) => (value + 270) % 360)} />
+    <PdfTool label={tr("หมุนขวา 90°")} icon={RotateCw} onClick={() => setRotation((value) => (value + 90) % 360)} />
+    <PdfTool label={tr("ซูมออก")} icon={ZoomOut} disabled={zoom <= 50} onClick={() => setZoom((value) => value - 25)} />
+    <output className="min-w-12 text-center text-xs tabular-nums" aria-label={tr("ระดับซูม")}>{zoom}%</output>
+    <PdfTool label={tr("ซูมเข้า")} icon={ZoomIn} disabled={zoom >= 200} onClick={() => setZoom((value) => value + 25)} />
+    <PdfTool label={tr("พอดีหน้าจอ")} icon={Scan} disabled={zoom === 100} onClick={() => setZoom(100)} />
+    <PdfTool label={expanded ? tr("ออกจากเต็มจอ") : tr("ขยายเต็มจอ")} icon={expanded ? Minimize : Maximize} onClick={() => void toggleFullscreen()} />
     </div>
   );
 }
@@ -193,8 +196,9 @@ function PdfTool({ label, icon: Icon, onClick, disabled }: {
   onClick: () => void;
   disabled?: boolean;
 }) {
+  const tr = useTranslation();
   return (
-    <button type="button" title={label} aria-label={label} onClick={onClick} disabled={disabled}
+    <button type="button" title={tr(label)} aria-label={tr(label)} onClick={onClick} disabled={disabled}
       className="rounded-md p-2 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40 dark:hover:bg-slate-800">
       <Icon size={18} aria-hidden="true" />
     </button>
@@ -247,6 +251,7 @@ function RotatableAttachment({ children }: { children: React.ReactNode }) {
 }
 
 function OfficeDocument({ url, fileName }: { url: string; fileName: string }) {
+  const tr = useTranslation();
   const [html, setHtml] = useState('');
   const [error, setError] = useState(false);
 
@@ -264,13 +269,14 @@ function OfficeDocument({ url, fileName }: { url: string; fileName: string }) {
     return () => controller.abort();
   }, [url]);
 
-  if (error) return <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-rose-600">ไม่สามารถแสดงไฟล์ {fileName} ได้</div>;
-  if (!html) return <div className="grid min-h-48 place-items-center bg-white text-sm text-slate-500">กำลังแสดงเอกสาร…</div>;
+  if (error) return <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-rose-600">{tr("ไม่สามารถแสดงไฟล์ {0} ได้", fileName)}</div>;
+  if (!html) return <div className="grid min-h-48 place-items-center bg-white text-sm text-slate-500">{tr("กำลังแสดงเอกสาร…")}</div>;
 
   return <div className="attachment-office-preview" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function AttachmentDocumentPreview({ memoId, attachments }: { memoId: string; attachments: Attachment[] }) {
+  const tr = useTranslation();
   return (
     <section className="mb-6 space-y-6">
       {attachments.map((attachment) => {
@@ -295,7 +301,7 @@ export function AttachmentDocumentPreview({ memoId, attachments }: { memoId: str
               </RotatableAttachment>
             )}
             {!isPdf && !isImage && !isOffice && (
-              <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-slate-600">ไฟล์ประเภทนี้ยังไม่รองรับการแสดงตัวอย่าง</div>
+              <div className="grid min-h-48 place-items-center bg-white p-6 text-center text-sm text-slate-600">{tr("ไฟล์ประเภทนี้ยังไม่รองรับการแสดงตัวอย่าง")}</div>
             )}
           </div>
         );

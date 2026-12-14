@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect } from 'react';
 import { X, RefreshCw, Upload, Trash2, FileText, AlertTriangle, Loader2 } from 'lucide-react';
 import { renewContractAction } from '@/app/actions';
@@ -19,6 +20,7 @@ interface RenewActionModalProps {
 const FILE_CATEGORIES = ['เอกสารต่ออายุ', 'สัญญาฉบับใหม่', 'ใบเสนอราคาใหม่', 'ใบเสร็จ / ใบกำกับภาษี', 'เอกสารประกอบอื่นๆ'];
 
 export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: RenewActionModalProps) {
+  const tr = useTranslation();
   const [newStartDate, setNewStartDate] = useState('');
   const [newEndDate, setNewEndDate] = useState('');
   const [costBaht, setCostBaht] = useState('');
@@ -132,7 +134,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-bold text-lg">
             <RefreshCw className="w-5 h-5" />
-            <span>บันทึกการต่ออายุสัญญา (Renew Contract)</span>
+            <span>{tr("บันทึกการต่ออายุสัญญา (Renew Contract)")}</span>
           </div>
           <button
             type="button"
@@ -148,23 +150,23 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
           {errorMsg && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{errorMsg}</span>
+              <span>{tr.message(errorMsg)}</span>
             </div>
           )}
 
           <div className="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl text-xs space-y-1">
             <p className="font-bold text-slate-900 dark:text-slate-100">{contract.title}</p>
             <p className="text-slate-500 dark:text-slate-400">
-              วันหมดอายุเดิม:{' '}
+              {tr("วันหมดอายุเดิม:")}{' '}
               <span className="text-amber-600 dark:text-amber-400 font-bold">
-                {new Date(contract.endDate).toLocaleDateString('th-TH')}
+                {new Date(contract.endDate).toLocaleDateString(tr.locale)}
               </span>
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">วันเริ่มสัญญารอบใหม่</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("วันเริ่มสัญญารอบใหม่")}</label>
               <input
                 type="date"
                 value={newStartDate}
@@ -174,7 +176,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                วันสิ้นสุดสัญญารอบใหม่ <span className="text-rose-500">*</span>
+                {tr("วันสิ้นสุดสัญญารอบใหม่")} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
@@ -187,7 +189,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ค่าต่ออายุรอบใหม่ (บาท)</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("ค่าต่ออายุรอบใหม่ (บาท)")}</label>
             <input
               type="number"
               step="0.01"
@@ -200,12 +202,12 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">หมายเหตุการต่ออายุรอบนี้</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("หมายเหตุการต่ออายุรอบนี้")}</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="เช่น ต่ออายุสัญญาเรียบร้อย ใบเสร็จเลขที่ REC-9921"
+              placeholder={tr("เช่น ต่ออายุสัญญาเรียบร้อย ใบเสร็จเลขที่ REC-9921")}
               className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 dark:text-slate-100"
             />
           </div>
@@ -213,7 +215,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
           {/* Multi-File Upload Section for Renewal Cycle */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-              แนบเอกสารการต่ออายุรอบใหม่ (PDF, JPG, PNG)
+              {tr("แนบเอกสารการต่ออายุรอบใหม่ (PDF, JPG, PNG)")}
             </label>
             <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-emerald-500 rounded-xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/50 transition">
               <input
@@ -227,7 +229,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
               <label htmlFor="renew-file-upload" className="cursor-pointer flex flex-col items-center justify-center gap-1">
                 <Upload className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline">
-                  คลิกเพื่ออัปโหลดไฟล์เอกสารต่ออายุรอบนี้
+                  {tr("คลิกเพื่ออัปโหลดไฟล์เอกสารต่ออายุรอบนี้")}
                 </span>
               </label>
             </div>
@@ -254,7 +256,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
                       >
                         {FILE_CATEGORIES.map((cat) => (
                           <option key={cat} value={cat}>
-                            {cat}
+                            {tr(cat)}
                           </option>
                         ))}
                       </select>
@@ -279,7 +281,7 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
@@ -289,10 +291,10 @@ export function RenewActionModal({ isOpen, onClose, onSuccess, contract }: Renew
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  กำลังต่ออายุ...
+                  {tr("กำลังต่ออายุ...")}
                 </>
               ) : (
-                'ยืนยันการต่ออายุ'
+                tr("ยืนยันการต่ออายุ")
               )}
             </button>
           </div>

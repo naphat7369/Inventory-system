@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState, useEffect } from 'react';
 import { X, Pencil, AlertCircle, Loader2 } from 'lucide-react';
 import { UserCombobox } from './UserCombobox';
@@ -37,6 +38,7 @@ export function EditSlotModal({
   assignment,
   onSuccess,
 }: EditSlotModalProps) {
+  const tr = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -213,10 +215,10 @@ export function EditSlotModal({
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                Edit Slot Assignment
+                {tr("Edit Slot Assignment")}
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Update member snapshot, linked accounts, or device details
+                {tr("Update member snapshot, linked accounts, or device details")}
               </p>
             </div>
           </div>
@@ -233,14 +235,14 @@ export function EditSlotModal({
           {errorMessage && (
             <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 rounded-xl flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
               <AlertCircle size={16} className="shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
+              <span>{tr.message(errorMessage)}</span>
             </div>
           )}
 
           {/* Section 1: Member Information */}
           <div className="space-y-3.5 bg-gray-50/50 dark:bg-slate-800/30 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
             <h3 className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-              1. Member Details
+              {tr("1. Member Details")}
             </h3>
 
             {/* Quick User Picker */}
@@ -254,7 +256,7 @@ export function EditSlotModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Name <span className="text-red-500">*</span>
+                  {tr("Name")} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -266,7 +268,7 @@ export function EditSlotModal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Email
+                  {tr("Email")}
                 </label>
                 <input
                   type="email"
@@ -277,7 +279,7 @@ export function EditSlotModal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Department
+                  {tr("Department")}
                 </label>
                 <input
                   type="text"
@@ -288,7 +290,7 @@ export function EditSlotModal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Phone / Contact
+                  {tr("Phone / Contact")}
                 </label>
                 <input
                   type="text"
@@ -303,7 +305,7 @@ export function EditSlotModal({
           {/* Section 2: Device / Asset Details */}
           <div className="space-y-3.5 bg-gray-50/50 dark:bg-slate-800/30 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
             <h3 className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-              2. Device / Installation
+              {tr("2. Device / Installation")}
             </h3>
 
             {/* Quick Asset Picker */}
@@ -316,7 +318,7 @@ export function EditSlotModal({
 
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Device / Machine Name
+                {tr("Device / Machine Name")}
               </label>
               <input
                 type="text"
@@ -331,7 +333,7 @@ export function EditSlotModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Assigned Date
+                {tr("Assigned Date")}
               </label>
               <input
                 type="date"
@@ -342,7 +344,7 @@ export function EditSlotModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Notes / Remarks
+                {tr("Notes / Remarks")}
               </label>
               <input
                 type="text"
@@ -361,7 +363,7 @@ export function EditSlotModal({
               disabled={submitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               type="submit"
@@ -370,10 +372,10 @@ export function EditSlotModal({
             >
               {submitting ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" /> Saving...
+                  <Loader2 size={16} className="animate-spin" /> {tr("Saving...")}
                 </>
               ) : (
-                'Save Changes'
+                tr("Save Changes")
               )}
             </button>
           </div>

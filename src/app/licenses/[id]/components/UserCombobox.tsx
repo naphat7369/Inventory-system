@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, User, X, Check, Loader2 } from 'lucide-react';
 import { searchUsers } from '@/app/actions';
@@ -25,6 +26,7 @@ export function UserCombobox({
   onSelectUser,
   onClearUser,
 }: UserComboboxProps) {
+  const tr = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,23 +66,23 @@ export function UserCombobox({
   return (
     <div className="space-y-1.5" ref={dropdownRef}>
       <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-        Link System User (Optional)
+        {tr("Link System User (Optional)")}
       </label>
 
       {linkedUserId ? (
         <div className="flex items-center justify-between p-2.5 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-blue-900 dark:text-blue-200">
             <User size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
-            <span className="font-medium">Linked to:</span>
+            <span className="font-medium">{tr("Linked to:")}</span>
             <span className="font-semibold">{linkedUserName || linkedUserId}</span>
           </div>
           <button
             type="button"
             onClick={onClearUser}
             className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 px-2 py-1 rounded transition-colors"
-            title="Unlink user account (keeps filled details)"
+            title={tr("Unlink user account (keeps filled details)")}
           >
-            <X size={14} /> Unlink User
+            <X size={14} /> {tr("Unlink User")}
           </button>
         </div>
       ) : (
@@ -97,7 +99,7 @@ export function UserCombobox({
               onFocus={() => {
                 setIsOpen(true);
               }}
-              placeholder="Search user by name, username, or department..."
+              placeholder={tr("Search user by name, username, or department...")}
               className="w-full pl-9 pr-8 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             />
             {loading && (
@@ -108,10 +110,10 @@ export function UserCombobox({
           {isOpen && (
             <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
               {loading && results.length === 0 ? (
-                <div className="p-3 text-center text-xs text-gray-500">Searching users...</div>
+                <div className="p-3 text-center text-xs text-gray-500">{tr("Searching users...")}</div>
               ) : results.length === 0 ? (
                 <div className="p-3 text-center text-xs text-gray-500">
-                  {query ? 'No matching users found.' : 'Type to search users...'}
+                  {query ? tr("No matching users found.") : tr("Type to search users...")}
                 </div>
               ) : (
                 results.map((user) => {
@@ -135,8 +137,8 @@ export function UserCombobox({
                           {displayName}
                         </p>
                         <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          {user.department && <span>Dept: {user.department}</span>}
-                          {user.phone && <span>Tel: {user.phone}</span>}
+                          {user.department && <span>{tr("Dept:")} {user.department}</span>}
+                          {user.phone && <span>{tr("Tel:")} {user.phone}</span>}
                         </div>
                       </div>
                       <Check size={16} className="text-blue-600 opacity-0 group-hover:opacity-100 shrink-0 ml-2" />

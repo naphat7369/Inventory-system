@@ -1,0 +1,213 @@
+@font-face {
+  font-family: 'Linen Lora';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url(./linen-fonts/lora-latin-600-700.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Linen Noto Sans Thai';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(./linen-fonts/noto-sans-thai-thai-400-700.woff2) format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
+@font-face {
+  font-family: 'Linen Noto Sans Thai';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(./linen-fonts/noto-sans-thai-latin-400-700.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Linen Noto Serif Thai';
+  font-style: normal;
+  font-weight: 600 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(./linen-fonts/noto-serif-thai-thai-600-700.woff2) format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
+/* Keep the screen theme out of the print stylesheet used by official memos. */
+@media screen {
+  /* Memo dialogs rendered through a React portal are siblings of the shell. */
+  [data-theme-section="linen"],
+  body:has(> [data-theme-section="linen"]) > .fixed:has([role="dialog"]) {
+    --linen-title: 'Linen Lora', 'Linen Noto Serif Thai', Georgia, serif;
+    --radius-xl: .6rem;
+    --radius-2xl: .75rem;
+    font-family: 'Linen Noto Sans Thai', Tahoma, sans-serif;
+  }
+
+  [data-theme-section="linen"] :is(h1, h2, .sidebar-brand):not(:where(.memo-document-container *, .memo-rich-text-editor *)) {
+    font-family: var(--linen-title);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: normal;
+  }
+
+  [data-theme-section="linen"] h1:not(:where(.memo-document-container *, .memo-rich-text-editor *)) {
+    font-size: clamp(1.75rem, 2.8vw, 2.7rem);
+  }
+
+  [data-theme-section="linen"] .memo-rich-text-editor { font-family: inherit; }
+  [data-theme-section="linen"] :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 2px;
+  }
+
+  [data-theme-section="linen"] [data-sidebar-panel] {
+    height: 100dvh;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  @media (min-width: 48rem) {
+    [data-theme-section="linen"] [data-sidebar-panel] { position: sticky; top: 0; }
+  }
+  [data-theme-section="linen"] .sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .625rem;
+    font-size: 1.125rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  [data-theme-section="linen"] .sidebar-brand-icon {
+    display: block;
+    width: 2rem;
+    height: 2.25rem;
+    padding: .4rem;
+    border-radius: .5rem;
+    background: var(--color-blue-600);
+    color: white;
+  }
+  [data-theme-section="linen"] .sidebar-brand-suffix { display: none; }
+  [data-theme-section="linen"] .app-sidebar button[data-theme-toggle] {
+    color: var(--color-gray-200);
+  }
+  [data-theme-section="linen"] .app-sidebar button[data-theme-toggle]:hover {
+    background: var(--color-gray-800);
+  }
+  [data-theme-section="linen"] h2.border-b { border-color: var(--color-border); }
+  [data-theme-section="linen"] .app-sidebar [data-sidebar-panel] nav > div { margin-bottom: .25rem; }
+  [data-theme-section="linen"] .app-sidebar nav a {
+    padding: .6rem .75rem;
+    font-size: .875rem;
+  }
+  [data-theme-section="linen"] .app-sidebar nav .uppercase {
+    font-weight: 600;
+    font-size: .75rem;
+    letter-spacing: normal;
+    color: var(--color-gray-400);
+  }
+  [data-theme-section="linen"] .app-sidebar nav a[aria-current="page"] { font-weight: 650; }
+  [data-theme-section="linen"] .app-sidebar form button { justify-content: center; }
+
+  [data-theme-section="linen"] .linen-heading-panel {
+    border-radius: .65rem;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 40rem) {
+    [data-theme-section="linen"] .linen-heading-panel { padding: 1rem; }
+  }
+  .memo-list {
+    --memo-surface: var(--color-white);
+    --memo-muted: var(--color-gray-600);
+    --memo-line: var(--color-gray-200);
+    --memo-tint: var(--color-blue-50);
+    --memo-accent: var(--color-blue-600);
+    font-size: .875rem;
+    line-height: 1.6;
+  }
+  .dark .memo-list {
+    --memo-surface: var(--color-slate-900);
+    --memo-muted: var(--color-slate-300);
+    --memo-line: var(--color-slate-700);
+    --memo-tint: var(--color-blue-950);
+    --memo-accent: var(--color-blue-300);
+  }
+  .memo-list .memo-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (min-width: 64rem) {
+    .memo-list .memo-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .memo-summary a {
+    display: flex;
+    align-items: center;
+    gap: clamp(.5rem, 1vw, 1rem);
+    padding: .875rem clamp(.5rem, 1.1vw, 1.25rem);
+    border: 1px solid var(--memo-line);
+    border-radius: .625rem;
+    background: var(--memo-surface);
+    color: var(--memo-muted);
+    font-size: .8125rem;
+  }
+  .memo-summary a:is(:hover, [aria-current]) {
+    background: var(--memo-tint);
+    border-color: var(--memo-accent);
+  }
+  .memo-summary strong {
+    display: block;
+    font: 600 1.625rem/1.2 var(--linen-title);
+    color: var(--color-text);
+  }
+  .memo-list [data-status], .memo-file-icon {
+    color: var(--memo-accent);
+    background: var(--memo-tint);
+    flex-shrink: 0;
+  }
+  .memo-summary [data-status], .memo-file-icon { padding: .5rem; border-radius: .45rem; }
+  .memo-list [data-status="APPROVED"] { background: var(--color-green-100); color: var(--color-green-700); }
+  .memo-list [data-status="DRAFT"] { background: var(--color-yellow-100); color: var(--color-yellow-800); }
+  .memo-list :is([data-status="IN_REVIEW"], [data-status="SUBMITTED"]) { background: var(--color-amber-100); color: var(--color-amber-800); }
+  .memo-list :is([data-status="REVISION_REQUESTED"], [data-status="CANCELLED"], [data-status="WITHDRAWN"]) { background: var(--color-red-100); color: var(--color-red-700); }
+  .dark .memo-list [data-status="APPROVED"] { background: var(--color-green-950); color: var(--color-green-400); }
+  .dark .memo-list [data-status="DRAFT"] { background: var(--color-yellow-950); color: var(--color-yellow-400); }
+  .dark .memo-list :is([data-status="IN_REVIEW"], [data-status="SUBMITTED"]) { background: var(--color-amber-950); color: var(--color-amber-300); }
+  .dark .memo-list :is([data-status="REVISION_REQUESTED"], [data-status="CANCELLED"], [data-status="WITHDRAWN"]) { background: var(--color-red-950); color: var(--color-red-400); }
+  .memo-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    border-radius: 999px;
+    padding: .2rem .6rem;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .memo-status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .memo-filters > div { min-width: 0; }
+  .memo-filters > div:has(select) { flex: 1 1 9.5rem; }
+  .memo-filters :is(input, select) { min-height: 2.5rem; }
+  .memo-filters svg { pointer-events: none; }
+  @media (max-width: 40rem) {
+    .memo-filters > div:has(select) { flex-basis: 100%; }
+    .memo-filters :is(button, a) { flex: 1; width: auto; }
+    .memo-list article { border-top: 1px solid var(--memo-line); }
+  }
+  .memo-list th {
+    padding: .625rem .875rem;
+    color: var(--memo-muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border-top: 1px solid var(--memo-line);
+  }
+  .memo-list dt { color: var(--memo-muted); }
+  .memo-list td { padding: .875rem; overflow-wrap: anywhere; }
+  .memo-list td:first-child:not([colspan]) { width: 35%; }
+  .memo-list td:last-child:not([colspan]) { width: 1%; }
+}

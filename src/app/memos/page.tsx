@@ -1,18 +1,40 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import Link from 'next/link';
-import { FileText, Plus, Search, Filter } from 'lucide-react';
+import { Check, Clock3, FilePenLine, FileText, Plus, RotateCcw, Search, Filter } from 'lucide-react';
 import { getSession } from '@/lib/auth';
 import { Pagination } from '@/components/Pagination';
 import { MemoRowActions } from './MemoRowActions';
 
-function formatThaiDate(date: Date | string) {
-  const d = new Date(date);
-  const thaiMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-  return `${d.getDate()} ${thaiMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
+const summaryStatuses = [
+  { value: 'IN_REVIEW', label: 'กำลังพิจารณา', icon: Clock3 },
+  { value: 'APPROVED', label: 'อนุมัติแล้ว', icon: Check },
+  { value: 'REVISION_REQUESTED', label: 'ส่งกลับแก้ไข', icon: RotateCcw },
+  { value: 'DRAFT', label: 'ฉบับร่าง', icon: FilePenLine },
+];
+
+const statusLabels: Record<string, string> = {
+  ...Object.fromEntries(summaryStatuses.map(({ value, label }) => [value, label])),
+  FINAL: 'ออกเลขแล้ว',
+  SUBMITTED: 'ส่งอนุมัติแล้ว',
+  CANCELLED: 'ยกเลิก',
+  WITHDRAWN: 'ถอนเอกสาร',
+};
+
+async function MemoStatus({ memo }: { memo: { status: string; approvalStatus: string } }) {
+  const tr = await getTranslation();
+  const value = memo.status === 'CANCELLED' ? memo.status : memo.approvalStatus;
+  return (
+    <span className="memo-status" data-status={value}>
+      {tr(statusLabels[value] ?? value)}
+    </span>
+  );
 }
 
 export default async function MemosPage({ searchParams }: { searchParams: Promise<{ search?: string, status?: string, departmentId?: string, memoTypeId?: string, page?: string }> }) {
+  const tr = await getTranslation();
+  const dateFormat = new Intl.DateTimeFormat(tr.locale, { dateStyle: 'medium', timeZone: 'Asia/Bangkok' });
   const params = await searchParams;
   const { search = '', status = '', page = '1' } = params;
   const hasDepartmentParam = params.departmentId !== undefined;
@@ -61,20 +83,36 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
     });
   }
   
-  if (status) {
-    const approvalStatuses = ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REVISION_REQUESTED'];
-    andConditions.push(approvalStatuses.includes(status) ? { approvalStatus: status } : { status });
-  }
-
   if (andConditions.length > 0) {
     whereClause.AND = andConditions;
+  }
+
+  // Counts use the same scope and search as the list, before filtering by status.
+  const counts = await prisma.memo.groupBy({
+    by: ['status', 'approvalStatus'],
+    where: whereClause,
+    _count: true,
+  });
+  const statusField = (value: string) =>
+    ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REVISION_REQUESTED'].includes(value) ? 'approvalStatus' : 'status';
+  if (status) whereClause[statusField(status)] = status;
+
+  function statusLink(value: string) {
+    const query = new URLSearchParams();
+    if (search) query.set('search', search);
+    if (memoTypeId) query.set('memoTypeId', memoTypeId);
+    if (isAdmin && hasDepartmentParam) query.set('departmentId', departmentId);
+    if (status !== value) query.set('status', value);
+    return query.size ? `/memos?${query}` : '/memos';
   }
 
   const PAGE_SIZE = 20;
   const currentPage = parseInt(page, 10) || 1;
   const skip = (currentPage - 1) * PAGE_SIZE;
 
-  const totalItems = await prisma.memo.count({ where: whereClause });
+  const countStatus = (value: string) => counts.reduce((sum, row) =>
+    !value || row[statusField(value)] === value ? sum + row._count : sum, 0);
+  const totalItems = countStatus(status);
   const totalPages = Math.ceil(totalItems / PAGE_SIZE);
 
   const memos = await prisma.memo.findMany({
@@ -90,31 +128,43 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
   });
 
   return (
-    <div className="p-4 md:p-8 max-w-[1700px] mx-auto w-full">
-      <div className="flex flex-col md:flex-row md:justify-between items-start md:items-center mb-8 gap-4 w-full">
-        <h1 className="text-3xl font-bold flex items-center gap-3">
-          <FileText className="text-blue-600" /> Memos
-        </h1>
-        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+    <div className="memo-list p-4 md:p-8 max-w-[1500px] mx-auto w-full">
+      <div className="flex flex-wrap justify-between items-center mb-6 gap-4 w-full">
+        <h1>{tr("รายการ Memo")}</h1>
+        <div>
           {Boolean(session?.role) && (
             <Link 
               href="/memos/new" 
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
             >
-              <Plus size={20} /> Create Memo
+              <Plus size={20} /> {tr("สร้าง Memo")}
             </Link>
           )}
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 mb-6 p-4">
-        <form method="GET" className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center">
-          <div className="relative flex-1">
+      <nav aria-label={tr("กรอง Memo ตามสถานะ")} className="memo-summary">
+        {summaryStatuses.map(({ value, label, icon: Icon }) => (
+          <Link key={value} href={statusLink(value)} aria-current={status === value ? 'true' : undefined}>
+            <span data-status={value}><Icon size={19} /></span>
+            <div>{tr(label)}<strong>{countStatus(value)}</strong></div>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden mb-6">
+        <div className="flex items-center gap-3 px-5 pt-4">
+          <h2 className="text-xl">{tr("รายการเอกสาร")}</h2>
+          <span className="text-xs text-slate-500 dark:text-slate-300">{totalItems} {tr("รายการ")}</span>
+        </div>
+        <form key={status} method="GET" className="memo-filters flex flex-wrap gap-2 px-5 py-4">
+          <div className="relative grow basis-60">
             <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
             <input 
               type="text" 
               name="search"
-              placeholder="Search by Document No, Subject, To, From..."
+              aria-label={tr("ค้นหาเลขที่เอกสาร เรื่อง ผู้รับ หรือผู้ส่ง")}
+              placeholder={tr("ค้นหาเลขที่ เรื่อง ผู้รับ หรือผู้ส่ง")}
               defaultValue={search}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100"
             />
@@ -122,29 +172,24 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
           <div className="relative w-full md:w-48">
             <Filter className="absolute left-3 top-2.5 text-gray-400" size={18} />
             <select 
-              name="status" 
+              name="status"
+              aria-label={tr("สถานะ Memo")}
               defaultValue={status}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100"
             >
-              <option value="">All Statuses</option>
-              <option value="DRAFT">Draft</option>
-              <option value="FINAL">Final</option>
-              <option value="SUBMITTED">Submitted</option>
-              <option value="IN_REVIEW">In Review</option>
-              <option value="APPROVED">Approved</option>
-              <option value="REVISION_REQUESTED">Revision Requested</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="">{tr("ทุกสถานะ")}</option>
+              {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
             </select>
           </div>
           <div className="relative w-full md:w-48">
             <FileText aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 text-gray-400" size={18} />
             <select
               name="memoTypeId"
-              aria-label="ประเภท Memo"
+              aria-label={tr("ประเภท Memo")}
               defaultValue={memoTypeId}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100"
             >
-              <option value="">ทุกประเภท Memo</option>
+              <option value="">{tr("ทุกประเภท Memo")}</option>
               {memoTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
             </select>
           </div>
@@ -152,54 +197,47 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
             <div className="relative w-full md:w-48">
               <Filter className="absolute left-3 top-2.5 text-gray-400" size={18} />
               <select 
-                name="departmentId" 
+                name="departmentId"
+                aria-label={tr("แผนก")}
                 defaultValue={departmentId}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100"
               >
-                <option value="">All Departments</option>
+                <option value="">{tr("ทุกแผนก")}</option>
                 {departments.map(d => (
                   <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
                 ))}
               </select>
             </div>
           )}
-          <button type="submit" className="w-full md:w-auto bg-gray-800 dark:bg-slate-800 text-white px-6 py-2 rounded-lg hover:bg-gray-900 dark:hover:bg-slate-700 transition-colors font-medium">
-            Filter
+          <button type="submit" className="bg-gray-800 dark:bg-slate-800 text-white px-5 py-2 rounded-lg hover:bg-gray-900 dark:hover:bg-slate-700 transition-colors font-semibold">
+            {tr("กรอง")}
           </button>
           {(search || status || memoTypeId || hasDepartmentParam) && (
             <Link href="/memos" className="w-full md:w-auto text-center text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 font-medium px-2 py-2">
-              Clear
+              {tr("ล้างตัวกรอง")}
             </Link>
           )}
         </form>
-      </div>
-
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden mb-6">  
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
           {memos.map((memo) => {
             const isOwner = memo.createdById === currentUser?.id;
             const canDelete = Boolean(isAdmin || isOwner) && !memo.documentNo && memo.status !== 'FINAL';
             const canSendEmail = Boolean(isAdmin || isOwner) && memo.status !== 'CANCELLED' && memo.pdfStatus === 'READY';
-            const displayStatus = memo.status === 'CANCELLED' ? 'CANCELLED' : memo.approvalStatus;
             return (
               <article key={memo.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-bold text-slate-900 dark:text-slate-100">{memo.subject}</p>
-                    <p className="mt-1 text-xs text-slate-500">{memo.documentNo || 'ยังไม่ออกเลขเอกสาร'}</p>
+                    <p className="mt-1 text-xs text-slate-500">{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                    (memo.approvalStatus === 'APPROVED' || memo.status === 'FINAL') ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                    memo.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                    'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                  }`}>{displayStatus}</span>
+                  <MemoStatus memo={memo} />
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
-                  <div><dt className="text-xs text-slate-400">วันที่</dt><dd className="mt-0.5 font-medium" suppressHydrationWarning>{formatThaiDate(memo.documentDate)}</dd></div>
-                  <div><dt className="text-xs text-slate-400">แผนก</dt><dd className="mt-0.5 truncate font-medium">{memo.department.name}</dd></div>
+                  <div><dt className="text-xs text-slate-400">{tr("วันที่")}</dt><dd className="mt-0.5 font-medium" suppressHydrationWarning>{dateFormat.format(memo.documentDate)}</dd></div>
+                  <div><dt className="text-xs text-slate-400">{tr("แผนก")}</dt><dd className="mt-0.5 truncate font-medium">{memo.department.name}</dd></div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-xs font-semibold text-slate-500">Actions</span>
+                  <span className="text-xs font-semibold text-slate-500">{tr("จัดการ")}</span>
                   <MemoRowActions
                     memoId={memo.id}
                     documentNo={memo.documentNo}
@@ -216,19 +254,19 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
               </article>
             );
           })}
-          {memos.length === 0 && <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No memos found.</div>}
+          {memos.length === 0 && <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{tr("ไม่พบเอกสาร")}</div>}
         </div>
 
-        <div className="hidden w-full overflow-x-auto md:block">
-          <table className="w-full text-left whitespace-nowrap">
+        <div className="hidden w-full overflow-x-auto lg:block">
+          <table className="w-full text-left">
             <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
               <tr>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Doc No.</th>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Date</th>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Department</th>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Subject</th>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Status</th>
-                <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Actions</th>
+                <th>{tr("เรื่อง / เลขที่ Memo")}</th>
+                <th>{tr("ประเภท")}</th>
+                <th>{tr("แผนก")}</th>
+                <th>{tr("สถานะ")}</th>
+                <th>{tr("วันที่")}</th>
+                <th>{tr("จัดการ")}</th>
               </tr>
             </thead>
             <tbody>
@@ -238,22 +276,21 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
                 const canSendEmail = Boolean(isAdmin || isOwner) && memo.status !== 'CANCELLED' && memo.pdfStatus === 'READY';
                 return (
                   <tr key={memo.id} className="border-b border-gray-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
-                    <td className="p-4 font-medium">{memo.documentNo || '-'}</td>
-                    <td className="p-4 text-gray-600 dark:text-gray-400" suppressHydrationWarning>
-                      {formatThaiDate(memo.documentDate)}
+                    <td>
+                      <Link href={`/memos/${memo.id}`} className="flex items-center gap-3 hover:underline">
+                        <FileText className="memo-file-icon" size={34} />
+                        <div className="wrap-anywhere font-semibold">{memo.subject}
+                          <span className="block text-xs font-normal text-slate-500 dark:text-slate-300">{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</span>
+                        </div>
+                      </Link>
                     </td>
-                    <td className="p-4 text-gray-600 dark:text-gray-400">{memo.department.name}</td>
-                    <td className="p-4 font-medium">{memo.subject}</td>
-                    <td className="p-4">
-                      <span className={`px-2 py-1 text-xs rounded-full font-medium ${
-                        (memo.approvalStatus === 'APPROVED' || memo.status === 'FINAL') ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                        memo.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                        'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                      }`}>
-                        {memo.status === 'CANCELLED' ? 'CANCELLED' : memo.approvalStatus}
-                      </span>
+                    <td>{memo.memoType?.name || '—'}</td>
+                    <td>{memo.department.name}</td>
+                    <td><MemoStatus memo={memo} /></td>
+                    <td className="whitespace-nowrap" suppressHydrationWarning>
+                      {dateFormat.format(memo.documentDate)}
                     </td>
-                    <td className="p-4">
+                    <td>
                       <MemoRowActions 
                         memoId={memo.id}
                         documentNo={memo.documentNo}
@@ -272,7 +309,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
               })}
               {memos.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">No memos found.</td>
+                  <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">{tr("ไม่พบเอกสาร")}</td>
                 </tr>
               )}
             </tbody>

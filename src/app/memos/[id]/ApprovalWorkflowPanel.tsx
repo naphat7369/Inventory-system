@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -41,6 +42,7 @@ type ApprovalSignature = {
 };
 
 function SignaturePreview({ signature }: { signature: ApprovalSignature }) {
+  const tr = useTranslation();
   return (
     <div className="grid h-24 place-items-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-white dark:border-slate-700">
       {signature.type === "TYPED" ? (
@@ -53,7 +55,7 @@ function SignaturePreview({ signature }: { signature: ApprovalSignature }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={signature.data}
-          alt={`ลายเซ็น ${signature.name}`}
+          alt={tr("ลายเซ็น {0}", signature.name)}
           className="max-h-full max-w-full object-contain p-2"
         />
       )}
@@ -68,6 +70,7 @@ function CleanSignaturePreview({
   source: string;
   name: string;
 }) {
+  const tr = useTranslation();
   const [processedSource, setProcessedSource] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -84,7 +87,7 @@ function CleanSignaturePreview({
   return (
     <img
       src={processedSource}
-      alt={`ลายเซ็น ${name}`}
+      alt={tr("ลายเซ็น {0}", name)}
       className="max-h-full max-w-full object-contain p-2"
     />
   );
@@ -111,6 +114,7 @@ export function ApprovalWorkflowPanel({
   memoTypeName: string | null;
   approvalSignatures: ApprovalSignature[];
 }) {
+  const tr = useTranslation();
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [dialog, setDialog] = useState<
@@ -216,22 +220,22 @@ export function ApprovalWorkflowPanel({
               )}
             </span>
             <div>
-              <h2 className="font-bold">สถานะการอนุมัติ: {approvalStatus}</h2>
+              <h2 className="font-bold">{tr("สถานะการอนุมัติ:")} {tr(approvalStatus)}</h2>
               <p className="mt-1 text-xs opacity-75">
-                Memo Type: {memoTypeName ?? "ยังไม่ได้เลือก"} · PDF: {pdfStatus}
+                {tr("Memo Type:")} {memoTypeName ?? tr("ยังไม่ได้เลือก")} {tr("· PDF:")} {tr(pdfStatus)}
               </p>
               {error && (
                 <div className="mt-2 text-sm font-bold text-rose-600">
                   <p className="flex items-center gap-1">
                     <AlertTriangle className="h-4 w-4" />
-                    {error}
+                    {tr.message(error)}
                   </p>
                   {canSubmit && approvalSignatures.length === 0 && (
                     <Link
                       href="/memos/signatures"
                       className="mt-1 inline-block text-blue-600 underline"
                     >
-                      ไปสร้างลายเซ็นของฉัน
+                      {tr("ไปสร้างลายเซ็นของฉัน")}
                     </Link>
                   )}
                 </div>
@@ -251,7 +255,7 @@ export function ApprovalWorkflowPanel({
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                ตรวจสอบและส่งอนุมัติ
+                {tr("ตรวจสอบและส่งอนุมัติ")}
               </button>
             )}
             {canWithdraw && (
@@ -260,7 +264,7 @@ export function ApprovalWorkflowPanel({
                 onClick={() => { setError(""); setDialog("withdraw"); }}
                 className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-50 dark:bg-slate-900"
               >
-                <Undo2 className="h-4 w-4" />ถอน Memo
+                <Undo2 className="h-4 w-4" />{tr("ถอน Memo")}
               </button>
             )}
             {isCurrentApprover && (
@@ -274,7 +278,7 @@ export function ApprovalWorkflowPanel({
                   className="inline-flex items-center gap-2 rounded-xl border border-violet-300 bg-white px-4 py-2.5 text-sm font-bold text-violet-700 hover:bg-violet-50 dark:bg-slate-900"
                 >
                   <RotateCcw className="h-4 w-4" />
-                  ส่งกลับแก้ไข
+                  {tr("ส่งกลับแก้ไข")}
                 </button>
                 <button
                   type="button"
@@ -286,7 +290,7 @@ export function ApprovalWorkflowPanel({
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
                 >
                   <FileCheck2 className="h-4 w-4" />
-                  {isCurrentReviewer ? 'ตรวจสอบแล้ว' : 'อนุมัติ'}
+                  {isCurrentReviewer ? tr("ตรวจสอบแล้ว") : tr("อนุมัติ")}
                 </button>
               </>
             )}
@@ -301,12 +305,12 @@ export function ApprovalWorkflowPanel({
           >
             <h2 className="text-lg font-bold">
               {dialog === "submit"
-                ? "ตรวจสอบสายอนุมัติก่อนส่ง"
+                ? tr("ตรวจสอบสายอนุมัติก่อนส่ง")
                 : dialog === "approve"
-                  ? "ยืนยันการอนุมัติ"
+                  ? tr("ยืนยันการอนุมัติ")
                   : dialog === "withdraw"
-                    ? "ยืนยันถอน Memo"
-                  : "ส่ง Memo กลับให้แก้ไข"}
+                    ? tr("ยืนยันถอน Memo")
+                  : tr("ส่ง Memo กลับให้แก้ไข")}
             </h2>
             {dialog === "submit" && preview && (
               <div className="mt-4">
@@ -325,8 +329,8 @@ export function ApprovalWorkflowPanel({
                       <div>
                         <div className="font-bold">{step.approverName}</div>
                         <div className="text-xs text-slate-500">
-                          {step.approverPosition ?? "ไม่ระบุตำแหน่ง"} ·{" "}
-                          {step.stepType === 'REVIEWER' ? 'ผู้ตรวจสอบ · ' : 'ผู้อนุมัติ · '}
+                          {step.approverPosition ?? tr("ไม่ระบุตำแหน่ง")} ·{" "}
+                          {step.stepType === 'REVIEWER' ? tr("ผู้ตรวจสอบ ·") + " " : tr("ผู้อนุมัติ ·") + " "}
                           {step.sources
                             .map((source) => source.source)
                             .join(", ")}
@@ -339,7 +343,7 @@ export function ApprovalWorkflowPanel({
             )}
             {dialog === "approve" && isCurrentReviewer && (
               <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200">
-                ขั้นตอนนี้เป็นการตรวจสอบ ระบบจะบันทึกชื่อและเวลาที่ตรวจสอบโดยไม่ขอลายเซ็นและไม่แสดงลายเซ็นบนเอกสาร
+                {tr("ขั้นตอนนี้เป็นการตรวจสอบ ระบบจะบันทึกชื่อและเวลาที่ตรวจสอบโดยไม่ขอลายเซ็นและไม่แสดงลายเซ็นบนเอกสาร")}
               </div>
             )}
             {dialog === "approve" && !isCurrentReviewer && (
@@ -347,32 +351,31 @@ export function ApprovalWorkflowPanel({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold">
-                      เลือกลายเซ็นที่ใช้อนุมัติ
+                      {tr("เลือกลายเซ็นที่ใช้อนุมัติ")}
                     </p>
                     <p className="text-xs text-slate-500">
-                      รายการ Default จะถูกเลือกให้อัตโนมัติ
-                      แต่เปลี่ยนได้ทุกครั้ง
+                      {tr("รายการ Default จะถูกเลือกให้อัตโนมัติ แต่เปลี่ยนได้ทุกครั้ง")}
                     </p>
                   </div>
                   <Link
                     href="/memos/signatures"
                     className="shrink-0 text-xs font-bold text-blue-600 hover:underline"
                   >
-                    จัดการลายเซ็น
+                    {tr("จัดการลายเซ็น")}
                   </Link>
                 </div>
                 {approvalSignatures.length === 0 ? (
                   <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-800">
                     <PenLine className="mx-auto mb-2 h-6 w-6" />
-                    <b>ยังไม่มีลายเซ็นสำหรับอนุมัติ</b>
+                    <b>{tr("ยังไม่มีลายเซ็นสำหรับอนุมัติ")}</b>
                     <p className="mt-1 text-xs">
-                      กรุณาสร้างลายเซ็นและตั้งค่า Default ก่อน
+                      {tr("กรุณาสร้างลายเซ็นและตั้งค่า Default ก่อน")}
                     </p>
                     <Link
                       href="/memos/signatures"
                       className="mt-3 inline-flex rounded-lg bg-amber-600 px-3 py-2 font-bold text-white"
                     >
-                      ไปตั้งค่าลายเซ็น
+                      {tr("ไปตั้งค่าลายเซ็น")}
                     </Link>
                   </div>
                 ) : (
@@ -391,7 +394,7 @@ export function ApprovalWorkflowPanel({
                           {signature.isDefault && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-black text-blue-700">
                               <Star className="h-3 w-3 fill-current" />
-                              Default
+                              {tr("Default")}
                             </span>
                           )}
                         </div>
@@ -401,14 +404,13 @@ export function ApprovalWorkflowPanel({
                   </div>
                 )}
                 <p className="mt-3 text-xs text-slate-500">
-                  เมื่อยืนยัน ระบบจะเก็บลายเซ็น ชื่อบัญชี และเวลาไว้ใน Snapshot
-                  ของ Step นี้อย่างถาวร
+                  {tr("เมื่อยืนยัน ระบบจะเก็บลายเซ็น ชื่อบัญชี และเวลาไว้ใน Snapshot ของ Step นี้อย่างถาวร")}
                 </p>
               </div>
             )}
             {dialog === "approve" && (
               <label className="mt-4 block text-sm font-bold">
-                {isCurrentReviewer ? 'ความคิดเห็นประกอบการตรวจผ่าน' : 'ความคิดเห็นประกอบการอนุมัติ'} (ไม่บังคับ)
+                {isCurrentReviewer ? tr("ความคิดเห็นประกอบการตรวจผ่าน") : tr("ความคิดเห็นประกอบการอนุมัติ")} {tr("(ไม่บังคับ)")}
                 <textarea
                   value={approvalComment}
                   onChange={(event) => setApprovalComment(event.target.value)}
@@ -421,24 +423,24 @@ export function ApprovalWorkflowPanel({
             {dialog === "revision" && (
               <div className="mt-4">
                 <label className="mb-1 block text-sm font-bold">
-                  เหตุผลที่ส่งกลับ <span className="text-rose-500">*</span>
+                  {tr("เหตุผลที่ส่งกลับ")} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   rows={4}
-                  placeholder="ระบุสิ่งที่ต้องแก้ไขอย่างชัดเจน"
+                  placeholder={tr("ระบุสิ่งที่ต้องแก้ไขอย่างชัดเจน")}
                   className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:ring-2 focus:ring-violet-500 dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
             )}
             {dialog === "withdraw" && (
               <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-                สายอนุมัติที่กำลังดำเนินการจะถูกยกเลิก และปฏิทินของผู้อนุมัติจะได้รับ Cancellation คุณสามารถแก้ไขแล้วส่งใหม่ได้ภายหลัง
+                {tr("สายอนุมัติที่กำลังดำเนินการจะถูกยกเลิก และปฏิทินของผู้อนุมัติจะได้รับ Cancellation คุณสามารถแก้ไขแล้วส่งใหม่ได้ภายหลัง")}
               </div>
             )}
             {error && (
-              <p className="mt-3 text-sm font-bold text-rose-600">{error}</p>
+              <p className="mt-3 text-sm font-bold text-rose-600">{tr.message(error)}</p>
             )}
             <div className="mt-6 flex justify-end gap-2">
               <button
@@ -450,7 +452,7 @@ export function ApprovalWorkflowPanel({
                 }}
                 className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="button"
@@ -464,12 +466,12 @@ export function ApprovalWorkflowPanel({
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 {dialog === "submit"
-                  ? "ยืนยันส่งอนุมัติ"
+                  ? tr("ยืนยันส่งอนุมัติ")
                   : dialog === "approve"
-                    ? isCurrentReviewer ? "ยืนยันตรวจสอบ" : "ยืนยันอนุมัติ"
+                    ? isCurrentReviewer ? tr("ยืนยันตรวจสอบ") : tr("ยืนยันอนุมัติ")
                     : dialog === "withdraw"
-                      ? "ยืนยันถอน Memo"
-                    : "ยืนยันส่งกลับ"}
+                      ? tr("ยืนยันถอน Memo")
+                    : tr("ยืนยันส่งกลับ")}
               </button>
             </div>
           </div>

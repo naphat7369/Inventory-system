@@ -1,8 +1,10 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { Package, Tag, Wrench } from 'lucide-react';
 import React from 'react';
 
 export async function StatsSummary({ searchParams }: { searchParams: { [key: string]: string | undefined } }) {
+  const tr = await getTranslation();
   const { statusFilter, categoryId, propertyId } = searchParams;
 
   const statusFilterArray = statusFilter ? statusFilter.split(',') : undefined;
@@ -36,7 +38,7 @@ export async function StatsSummary({ searchParams }: { searchParams: { [key: str
         return (
           <div key={stat.name} className={`bg-bg p-6 flex flex-col justify-between ${i !== 0 ? 'border-t md:border-t-0 md:border-l border-border' : ''}`}>
             <div className="flex justify-between items-start mb-6">
-              <p className="font-display uppercase tracking-widest text-[0.7rem] text-text/70">{stat.name}</p>
+              <p className="font-display uppercase tracking-widest text-[0.7rem] text-text/70">{tr(stat.name)}</p>
               <div className="text-accent-primary">
                 <Icon size={20} strokeWidth={1.5} />
               </div>

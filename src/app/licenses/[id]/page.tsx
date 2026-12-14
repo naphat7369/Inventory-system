@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import { Key, Pencil, ArrowLeft, Mail, Calendar, ShieldCheck } from 'lucide-react';
@@ -7,6 +8,7 @@ import { deleteLicense } from '@/app/actions';
 import { SlotManagementSection } from './SlotManagementSection';
 
 export default async function LicenseDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTranslation();
   const { id } = await params;
   const session = await getSession();
 
@@ -34,7 +36,7 @@ export default async function LicenseDetailsPage({ params }: { params: Promise<{
     <div className="p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href="/licenses" className="flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors w-fit">
-          <ArrowLeft size={20} /> Back to Licenses
+          <ArrowLeft size={20} /> {tr("Back to Licenses")}
         </Link>
       </div>
 
@@ -46,7 +48,7 @@ export default async function LicenseDetailsPage({ params }: { params: Promise<{
           <div className="flex items-center gap-4 mt-2 text-gray-500 dark:text-gray-400">
             {license.property && <span className="flex items-center gap-1"><ShieldCheck size={16}/> {license.property.name}</span>}
             <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${license.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-              {license.status}
+              {tr(license.status)}
             </span>
           </div>
         </div>
@@ -57,14 +59,14 @@ export default async function LicenseDetailsPage({ params }: { params: Promise<{
               href={`/licenses/${license.id}/edit`} 
               className="flex items-center gap-2 bg-gray-800 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-900 transition-colors"
             >
-              <Pencil size={20} /> Edit
+              <Pencil size={20} /> {tr("Edit")}
             </Link>
             <form action={deleteLicense.bind(null, license.id)}>
               <button 
                 type="submit" 
                 className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-lg font-medium hover:bg-red-100 transition-colors border border-red-200"
               >
-                Delete
+                {tr("Delete")}
               </button>
             </form>
           </div>
@@ -73,17 +75,17 @@ export default async function LicenseDetailsPage({ params }: { params: Promise<{
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
         <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Mail size={16}/> Account Email</h3>
+          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Mail size={16}/> {tr("Account Email")}</h3>
           <p className="font-medium text-lg">{license.accountEmail || '-'}</p>
         </div>
         <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Key size={16}/> Product Key</h3>
+          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Key size={16}/> {tr("Product Key")}</h3>
           <p className="font-mono text-sm bg-gray-50 dark:bg-slate-800/50 p-2 rounded border border-gray-100 overflow-x-auto">{license.productKey || '-'}</p>
         </div>
         <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700">
-          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Calendar size={16}/> Expiration</h3>
+          <h3 className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-1 flex items-center gap-2"><Calendar size={16}/> {tr("Expiration")}</h3>
           <p className="font-medium text-lg">
-            {license.expirationDate ? new Date(license.expirationDate).toLocaleDateString() : 'Lifetime'}
+            {license.expirationDate ? new Date(license.expirationDate).toLocaleDateString() : tr("Lifetime")}
           </p>
         </div>
       </div>

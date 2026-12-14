@@ -1,9 +1,11 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useTransition } from 'react';
 import { updateAssetStatus } from '@/app/actions';
 
 export function InlineStatusSelect({ id, currentStatus, role }: { id: string, currentStatus: string, role?: string }) {
+  const tr = useTranslation();
   const [isPending, startTransition] = useTransition();
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -26,7 +28,7 @@ export function InlineStatusSelect({ id, currentStatus, role }: { id: string, cu
   if (role !== 'ADMIN') {
     return (
       <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(currentStatus)}`}>
-        {currentStatus}
+        {tr(currentStatus)}
       </span>
     );
   }
@@ -38,11 +40,11 @@ export function InlineStatusSelect({ id, currentStatus, role }: { id: string, cu
       disabled={isPending}
       className={`px-3 py-1 rounded-full text-sm font-medium border appearance-none cursor-pointer outline-none text-center ${getStatusColor(currentStatus)} ${isPending ? 'opacity-50' : 'hover:brightness-95'}`}
     >
-      <option value="Available" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">Available</option>
-      <option value="In-use" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">In-use</option>
-      <option value="Borrowed" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">Borrowed</option>
-      <option value="Repairing" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">Repairing</option>
-      <option value="Disposed" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">Disposed</option>
+      <option value="Available" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">{tr("Available")}</option>
+      <option value="In-use" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">{tr("In-use")}</option>
+      <option value="Borrowed" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">{tr("Borrowed")}</option>
+      <option value="Repairing" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">{tr("Repairing")}</option>
+      <option value="Disposed" className="bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100">{tr("Disposed")}</option>
     </select>
   );
 }

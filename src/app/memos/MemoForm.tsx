@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { MEMO_UPLOAD_CHUNK_BYTES } from '@/lib/memo-upload';
@@ -185,6 +186,7 @@ const departmentHeader = (department?: DepartmentItem) =>
   (department?.nameEn?.trim() || department?.name?.trim() || '').toLocaleUpperCase('en-US');
 
 export function MemoForm({ departments, initialData, isEdit, userDepartmentId, isAdmin = false, memoTypes = [], branchLogoUrls = {}, currentUser, approvers = [], attachmentLimits = { maxFileMb: 20, maxTotalMb: 100 } }: MemoFormProps) {
+  const tr = useTranslation();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -442,7 +444,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const handleSignatureUserChange = (index: number, selectedId: string) => {
     if (lockedSignatureReason(signatures[index], index)) return;
     if (selectedId && signatures.some((signature, signatureIndex) => signatureIndex !== index && signature.approverId === selectedId)) {
-      alert('ไม่สามารถเลือกชื่อซ้ำในเอกสารเดียวกันได้');
+      alert(tr("ไม่สามารถเลือกชื่อซ้ำในเอกสารเดียวกันได้"));
       return;
     }
     const selectedUser = selectedId === currentUser.id
@@ -556,13 +558,13 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
   const handleSaveAsTemplate = () => {
     if (signatures.length === 0) {
-      alert('กรุณาเพิ่มผู้เซ็นอย่างน้อย 1 คนก่อนบันทึกเทมเพลต');
+      alert(tr("กรุณาเพิ่มผู้เซ็นอย่างน้อย 1 คนก่อนบันทึกเทมเพลต"));
       return;
     }
 
     const validSignatures = signatures.filter(s => s.role.trim() !== '' && s.name?.trim() !== '');
     if (validSignatures.length !== signatures.length) {
-      alert('กรุณากรอกบทบาทและชื่อผู้เซ็นให้ครบถ้วนก่อนบันทึกเทมเพลต');
+      alert(tr("กรุณากรอกบทบาทและชื่อผู้เซ็นให้ครบถ้วนก่อนบันทึกเทมเพลต"));
       return;
     }
 
@@ -590,12 +592,12 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
         throw new Error(data.error || 'Failed to save template');
       }
 
-      alert('บันทึกเทมเพลตเรียบร้อยแล้ว');
+      alert(tr("บันทึกเทมเพลตเรียบร้อยแล้ว"));
       await fetchTemplates(); // Refresh list
       setSelectedTemplateId(data.id);
       setIsSaveModalOpen(false);
     } catch (error: any) {
-      alert(error.message);
+      alert(tr.message(error.message));
     } finally {
       setSaveTemplateLoading(false);
     }
@@ -605,7 +607,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     e.preventDefault();
     if (isCancelled) return;
     if (recipients.length === 0) {
-      alert('กรุณาเลือกผู้รับ Memo อย่างน้อย 1 คน');
+      alert(tr("กรุณาเลือกผู้รับ Memo อย่างน้อย 1 คน"));
       return;
     }
     
@@ -652,7 +654,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
           const detail = uploadError instanceof TypeError && /fetch|network/i.test(uploadError.message)
             ? 'การเชื่อมต่อถูกตัดระหว่างอัปโหลด กรุณาลองใหม่อีกครั้ง'
             : uploadError instanceof Error ? uploadError.message : 'เกิดข้อผิดพลาด';
-          alert(`บันทึก Memo แล้ว แต่แนบไฟล์ไม่สำเร็จ: ${detail}`);
+          alert(tr("บันทึก Memo แล้ว แต่แนบไฟล์ไม่สำเร็จ: {0}", tr.message(detail)));
           router.push(`/memos/${savedData.id}/edit`);
           return;
         }
@@ -662,7 +664,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       
       router.push(`/memos/${savedData.id}`);
     } catch (error: unknown) {
-      alert(error instanceof Error ? error.message : 'เกิดข้อผิดพลาดในการบันทึกเอกสาร');
+      alert(tr.message(error instanceof Error ? error.message : 'เกิดข้อผิดพลาดในการบันทึกเอกสาร'));
     } finally {
       setLoading(false);
     }
@@ -720,10 +722,10 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   };
 
   const deleteExistingAttachment = async (attachment: MemoAttachmentItem) => {
-    if (!initialData?.id || !window.confirm(`ลบไฟล์ “${attachment.fileName}” ใช่หรือไม่?`)) return;
+    if (!initialData?.id || !window.confirm(tr("ลบไฟล์ “{0}” ใช่หรือไม่?", attachment.fileName))) return;
     const response = await fetch(`/api/memos/${initialData.id}/attachments/${attachment.id}`, { method: 'DELETE' });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) return alert(body.error ?? 'ลบไฟล์ไม่สำเร็จ');
+    if (!response.ok) return alert(tr.message(body.error ?? 'ลบไฟล์ไม่สำเร็จ'));
     setExistingAttachments((items) => items.filter((item) => item.id !== attachment.id));
   };
 
@@ -736,12 +738,12 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       
       {/* Header & Logo Snapshot Section */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6">
-        <h2 className="text-xl font-bold mb-6 border-b pb-4">การตั้งค่าหัวเอกสาร & Logo (Header & Branding)</h2>
+        <h2 className="text-xl font-bold mb-6 border-b pb-4">{tr("การตั้งค่าหัวเอกสาร & Logo (Header & Branding)")}</h2>
         
         {/* Branch logo or the saved Memo snapshot */}
         <div className="mb-6 p-4 bg-gray-50 dark:bg-slate-800/40 rounded-xl border border-gray-200 dark:border-slate-700">
           <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            โลโก้ประจำเอกสาร
+            {tr("โลโก้ประจำเอกสาร")}
           </label>
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -749,7 +751,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <div className="w-24 h-24 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg flex items-center justify-center p-2 shadow-xs shrink-0">
                 <img
                   src={currentDisplayLogo}
-                  alt="โลโก้ประจำเอกสาร"
+                  alt={tr("โลโก้ประจำเอกสาร")}
                   className="max-w-full max-h-full object-contain"
                 />
               </div>
@@ -757,16 +759,16 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                    {currentDisplayLogo === DEFAULT_S_HOTEL_LOGO_URL ? 'โลโก้เริ่มต้น S Hotel' : 'โลโก้ประจำสาขา'}
+                    {currentDisplayLogo === DEFAULT_S_HOTEL_LOGO_URL ? tr("โลโก้เริ่มต้น S Hotel") : tr("โลโก้ประจำสาขา")}
                   </span>
                   {isFinal && (
                     <span className="text-xs font-semibold px-2 py-0.5 rounded bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                      🔒 ล็อกตามสถานะ FINAL
+                      {tr("🔒 ล็อกตามสถานะ FINAL")}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-gray-500">
-                  {isEdit ? 'เอกสารนี้ใช้โลโก้ที่บันทึกไว้ตอนสร้าง Memo' : 'ระบบบันทึกโลโก้ของสาขาไว้กับ Memo ตอนสร้างเอกสาร'}
+                  {isEdit ? tr("เอกสารนี้ใช้โลโก้ที่บันทึกไว้ตอนสร้าง Memo") : tr("ระบบบันทึกโลโก้ของสาขาไว้กับ Memo ตอนสร้างเอกสาร")}
                 </p>
               </div>
             </div>
@@ -777,7 +779,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Department (แผนก) <span className="text-red-500">*</span>
+              {tr("Department (แผนก)")} <span className="text-red-500">*</span>
             </label>
             
             {isAdmin ? (
@@ -790,48 +792,48 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                   disabled={isFinal || isCancelled}
                   className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
                 >
-                  <option value="">-- Select Department --</option>
+                  <option value="">{tr("-- Select Department --")}</option>
                   {departments.map(d => (
                     <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
                   ))}
                 </select>
-                {(isFinal || isCancelled) && <p className="text-xs text-gray-500 mt-1">Cannot change department after finalizing.</p>}
-                {!isFinal && !isCancelled && <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">👑 สิทธิ์ Admin: สามารถเลือกแผนกที่เปิดใช้งานเพื่อสร้าง Memo ได้</p>}
+                {(isFinal || isCancelled) && <p className="text-xs text-gray-500 mt-1">{tr("Cannot change department after finalizing.")}</p>}
+                {!isFinal && !isCancelled && <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">{tr("👑 สิทธิ์ Admin: สามารถเลือกแผนกที่เปิดใช้งานเพื่อสร้าง Memo ได้")}</p>}
               </div>
             ) : (
               // Regular user: locked to their own department
               <div>
                 <div className="flex items-center justify-between px-4 py-2 bg-gray-100 dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-lg text-sm text-gray-800 dark:text-gray-200 font-medium">
-                  <span>{selectedDepartment ? `${selectedDepartment.name} (${selectedDepartment.code})` : 'ไม่ระบุแผนก'}</span>
+                  <span>{selectedDepartment ? `${selectedDepartment.name} (${selectedDepartment.code})` : tr("ไม่ระบุแผนก")}</span>
                   <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                    <Lock size={12} /> แผนกประจำบัญชี
+                    <Lock size={12} /> {tr("แผนกประจำบัญชี")}
                   </span>
                 </div>
                 <input type="hidden" name="departmentId" value={departmentId} />
-                <p className="text-xs text-gray-500 mt-1">สร้าง Memo ในนามแผนกของคุณเท่านั้น (ไม่สามารถเปลี่ยนแผนกได้)</p>
+                <p className="text-xs text-gray-500 mt-1">{tr("สร้าง Memo ในนามแผนกของคุณเท่านั้น (ไม่สามารถเปลี่ยนแผนกได้)")}</p>
               </div>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              ชื่อแผนกภาษาอังกฤษ (ใต้คำว่า MEMORANDUM) <span className="text-red-500">*</span>
+              {tr("ชื่อแผนกภาษาอังกฤษ (ใต้คำว่า MEMORANDUM)")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={subHeader}
               readOnly
-              placeholder="ระบบจะดึงชื่อจาก Department"
+              placeholder={tr("ระบบจะดึงชื่อจาก Department")}
               required
               disabled={isFinal || isCancelled}
               className="w-full cursor-not-allowed px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-800 uppercase disabled:opacity-60 text-sm font-medium"
             />
-            <p className="text-[11px] text-gray-500 mt-1">ดึงจากชื่อภาษาอังกฤษของ Department อัตโนมัติ และแสดงเป็นตัวพิมพ์ใหญ่</p>
+            <p className="text-[11px] text-gray-500 mt-1">{tr("ดึงจากชื่อภาษาอังกฤษของ Department อัตโนมัติ และแสดงเป็นตัวพิมพ์ใหญ่")}</p>
           </div>
 
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              ประเภท Memo สำหรับ E‑Documents <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">ไม่บังคับ</span>
+              {tr("ประเภท Memo สำหรับ E‑Documents")} <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">{tr("ไม่บังคับ")}</span>
             </label>
             <select
               value={memoTypeId}
@@ -839,22 +841,22 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               disabled={isFinal || isCancelled}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
             >
-              <option value="">ไม่ใช้ประเภท E‑Documents — กำหนดรายชื่อผู้เซ็นเอง</option>
+              <option value="">{tr("ไม่ใช้ประเภท E‑Documents — กำหนดรายชื่อผู้เซ็นเอง")}</option>
               {availableMemoTypes.map((type) => <option value={type.id} key={type.id}>{type.name} ({type.code})</option>)}
             </select>
             <p className="text-xs text-gray-500 mt-1">
               {memoTypeId
-                ? 'ระบบจะใช้กฎ Required Approvers ของประเภทที่เลือก และนำรายชื่อมาใส่ใน Signatures ให้อัตโนมัติ'
-                : 'กรณีไม่เลือก ให้กำหนดผู้อนุมัติเองใน Signatures ตามลำดับ โดยเอกสารยังต้องผ่าน E‑Documents ก่อนออกเลข'}
+                ? tr("ระบบจะใช้กฎ Required Approvers ของประเภทที่เลือก และนำรายชื่อมาใส่ใน Signatures ให้อัตโนมัติ")
+                : tr("กรณีไม่เลือก ให้กำหนดผู้อนุมัติเองใน Signatures ตามลำดับ โดยเอกสารยังต้องผ่าน E‑Documents ก่อนออกเลข")}
             </p>
-            {isLoadingApprovalSignatures && <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-blue-600"><Loader2 className="h-4 w-4 animate-spin"/>กำลังนำ Approval Chain ไปสร้างรายการลายเซ็น...</p>}
-            {approvalSignatureSource && !isLoadingApprovalSignatures && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">✓ นำรายชื่อผู้ลงนามจาก {approvalSignatureSource} มาใส่ด้านท้ายเอกสารแล้ว</p>}
-            {approvalSignatureError && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{approvalSignatureError}</p>}
+            {isLoadingApprovalSignatures && <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-blue-600"><Loader2 className="h-4 w-4 animate-spin"/>{tr("กำลังนำ Approval Chain ไปสร้างรายการลายเซ็น...")}</p>}
+            {approvalSignatureSource && !isLoadingApprovalSignatures && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">{tr("✓ นำรายชื่อผู้ลงนามจาก")} {approvalSignatureSource} {tr("มาใส่ด้านท้ายเอกสารแล้ว")}</p>}
+            {approvalSignatureError && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{tr.message(approvalSignatureError)}</p>}
             {approvalWorkflow.length > 0 && !isLoadingApprovalSignatures && (
               <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900 dark:bg-blue-950/20">
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <p className="text-sm font-bold text-blue-900 dark:text-blue-200">ลำดับ Workflow ที่ระบบจะใช้</p>
-                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-300">{approvalWorkflow.length} ขั้นตอน</span>
+                  <p className="text-sm font-bold text-blue-900 dark:text-blue-200">{tr("ลำดับ Workflow ที่ระบบจะใช้")}</p>
+                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-300">{approvalWorkflow.length} {tr("ขั้นตอน")}</span>
                 </div>
                 <div className="space-y-2">
                   {approvalWorkflow.map((step, index) => (
@@ -862,10 +864,10 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white">{index + 1}</span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{step.approverName}</p>
-                        <p className="truncate text-xs text-slate-500">{step.approverPosition || 'ไม่ระบุตำแหน่ง'}</p>
+                        <p className="truncate text-xs text-slate-500">{step.approverPosition || tr("ไม่ระบุตำแหน่ง")}</p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${step.stepType === 'REVIEWER' ? 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}`}>
-                        {step.stepType === 'REVIEWER' ? 'ผู้ตรวจสอบ · ไม่ลงลายเซ็น' : 'ผู้อนุมัติ'}
+                        {step.stepType === 'REVIEWER' ? tr("ผู้ตรวจสอบ · ไม่ลงลายเซ็น") : tr("ผู้อนุมัติ")}
                       </span>
                     </div>
                   ))}
@@ -878,12 +880,12 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
       {/* Main Memo Form Fields */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6">
-        <h2 className="text-xl font-bold mb-6 border-b pb-4">รายละเอียดบันทึกข้อความ (Memo Details)</h2>
+        <h2 className="text-xl font-bold mb-6 border-b pb-4">{tr("รายละเอียดบันทึกข้อความ (Memo Details)")}</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Document Date (วันที่) <span className="text-red-500">*</span>
+              {tr("Document Date (วันที่)")} <span className="text-red-500">*</span>
             </label>
             <input
               type="date"
@@ -897,14 +899,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              To (เรียน) <span className="text-red-500">*</span>
+              {tr("To (เรียน)")} <span className="text-red-500">*</span>
             </label>
             {recipients.length > 0 && (
               <ul className="mb-2 flex flex-wrap gap-2">
                 {recipients.map((name, index) => (
                   <li key={`${name}-${index}`} className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-sm dark:bg-slate-800">
                     {name}
-                    {!isCancelled && <button type="button" aria-label={`นำ ${name} ออกจากผู้รับ`} onClick={() => {
+                    {!isCancelled && <button type="button" aria-label={tr("นำ {0} ออกจากผู้รับ", name)} onClick={() => {
                       setRecipients((names) => names.filter((_, i) => i !== index));
                       handleChange();
                     }}><X size={14} /></button>}
@@ -920,15 +922,15 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                 handleChange();
               }}
               options={recipientOptions.filter((option) => !recipients.includes(option.value))}
-              placeholder="ค้นหาชื่อ ตำแหน่ง หรือสาขา..."
-              ariaLabel="ค้นหาและเพิ่มผู้รับ Memo"
+              placeholder={tr("ค้นหาชื่อ ตำแหน่ง หรือสาขา...")}
+              ariaLabel={tr("ค้นหาและเพิ่มผู้รับ Memo")}
               disabled={isCancelled}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              From (จาก) <span className="text-red-500">*</span>
+              {tr("From (จาก)")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -938,18 +940,18 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               disabled={isCancelled}
               className="w-full cursor-not-allowed px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-800 disabled:opacity-60 text-sm"
             />
-            <p className="mt-1 text-[11px] text-gray-500">ดึงจากชื่อผู้ใช้งานที่สร้าง Memo โดยอัตโนมัติ</p>
+            <p className="mt-1 text-[11px] text-gray-500">{tr("ดึงจากชื่อผู้ใช้งานที่สร้าง Memo โดยอัตโนมัติ")}</p>
           </div>
           
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Reference (อ้างถึง)
+              {tr("Reference (อ้างถึง)")}
             </label>
             <input
               type="text"
               value={reference}
               onChange={e => { setReference(e.target.value); handleChange(); }}
-              placeholder="เช่น การหยุดงานเกิน 4 วัน"
+              placeholder={tr("เช่น การหยุดงานเกิน 4 วัน")}
               disabled={isCancelled}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
             />
@@ -957,13 +959,13 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Subject (เรื่อง) <span className="text-red-500">*</span>
+              {tr("Subject (เรื่อง)")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={subject}
               onChange={e => { setSubject(e.target.value); handleChange(); }}
-              placeholder="เช่น ขออนุญาตลาหยุดงานเกิน 4 วัน"
+              placeholder={tr("เช่น ขออนุญาตลาหยุดงานเกิน 4 วัน")}
               required
               disabled={isCancelled}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm font-medium"
@@ -972,13 +974,13 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              CC (สำเนา)
+              {tr("CC (สำเนา)")}
             </label>
             <input
               type="text"
               value={carbonCopy}
               onChange={e => { setCarbonCopy(e.target.value); handleChange(); }}
-              placeholder="เช่น HR S31"
+              placeholder={tr("เช่น HR S31")}
               disabled={isCancelled}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
             />
@@ -988,7 +990,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
       {/* Content Editor */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6">
-        <h2 className="text-xl font-bold mb-6 border-b pb-4">Content (เนื้อหา)</h2>
+        <h2 className="text-xl font-bold mb-6 border-b pb-4">{tr("Content (เนื้อหา)")}</h2>
         <RichTextEditor 
           value={content} 
           onChange={(val) => { setContent(val); handleChange(); }} 
@@ -999,21 +1001,21 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       {/* Supporting Documents */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
-          <div><h2 className="flex items-center gap-2 text-xl font-bold"><Paperclip className="h-5 w-5 text-blue-600"/>เอกสารแนบเพิ่มเติม</h2><p className="mt-1 text-xs text-gray-500">รองรับ PDF, Word, Excel, PNG และ JPG · ไม่เกิน {attachmentLimits.maxFileMb} MB ต่อไฟล์ / รวม {attachmentLimits.maxTotalMb} MB</p></div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{existingAttachments.length + pendingFiles.length}/20 ไฟล์</span>
+          <div><h2 className="flex items-center gap-2 text-xl font-bold"><Paperclip className="h-5 w-5 text-blue-600"/>{tr("เอกสารแนบเพิ่มเติม")}</h2><p className="mt-1 text-xs text-gray-500">{tr("รองรับ PDF, Word, Excel, PNG และ JPG · ไม่เกิน")} {attachmentLimits.maxFileMb} {tr("MB ต่อไฟล์ / รวม")} {attachmentLimits.maxTotalMb} MB</p></div>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{existingAttachments.length + pendingFiles.length}{tr("/20 ไฟล์")}</span>
         </div>
         {!isCancelled && !isFinal && <>
           <input ref={attachmentInputRef} type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" className="sr-only" onChange={handleAttachmentInputChange}/>
           <button type="button" onClick={() => attachmentInputRef.current?.click()} className="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 px-5 py-7 text-center transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-900 dark:bg-blue-950/20">
-            <UploadCloud className="h-8 w-8 text-blue-600"/><span className="mt-2 text-sm font-bold text-blue-700 dark:text-blue-300">เลือกเอกสารจากเครื่อง</span><span className="mt-1 text-xs text-slate-500">เลือกได้หลายไฟล์พร้อมกัน</span>
+            <UploadCloud className="h-8 w-8 text-blue-600"/><span className="mt-2 text-sm font-bold text-blue-700 dark:text-blue-300">{tr("เลือกเอกสารจากเครื่อง")}</span><span className="mt-1 text-xs text-slate-500">{tr("เลือกได้หลายไฟล์พร้อมกัน")}</span>
           </button>
           {(attachmentSelectionMessage || attachmentSelectionError) && <p aria-live="polite" className={`mt-3 rounded-lg px-3 py-2 text-sm font-semibold ${attachmentSelectionError ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
-            {attachmentSelectionError || attachmentSelectionMessage}
+            {tr.message(attachmentSelectionError || attachmentSelectionMessage)}
           </p>}
         </>}
         {(existingAttachments.length > 0 || pendingFiles.length > 0) && <div className="mt-4 space-y-2">
-          {existingAttachments.map((attachment) => <div key={attachment.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800"><FileText className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{attachment.fileName}</p><p className="text-xs text-slate-500">{formatFileSize(attachment.fileSize)} · บันทึกแล้ว</p></div>{initialData?.id && <a href={`/api/memos/${initialData.id}/attachments/${attachment.id}`} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title="ดาวน์โหลด"><Download className="h-4 w-4"/></a>}{!isCancelled && !isFinal && <button type="button" onClick={() => void deleteExistingAttachment(attachment)} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="ลบ"><Trash2 className="h-4 w-4"/></button>}</div>)}
-          {pendingFiles.map((file, index) => <div key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3 dark:border-blue-900 dark:bg-blue-950/20"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-950"><FileText className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{file.name}</p><p className="text-xs text-blue-600">{formatFileSize(file.size)} · พร้อมอัปโหลดเมื่อบันทึก</p></div><button type="button" onClick={() => removePendingAttachment(index)} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title="นำออก"><X className="h-4 w-4"/></button></div>)}
+          {existingAttachments.map((attachment) => <div key={attachment.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800"><FileText className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{attachment.fileName}</p><p className="text-xs text-slate-500">{formatFileSize(attachment.fileSize)} {tr("· บันทึกแล้ว")}</p></div>{initialData?.id && <a href={`/api/memos/${initialData.id}/attachments/${attachment.id}`} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title={tr("ดาวน์โหลด")}><Download className="h-4 w-4"/></a>}{!isCancelled && !isFinal && <button type="button" onClick={() => void deleteExistingAttachment(attachment)} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title={tr("ลบ")}><Trash2 className="h-4 w-4"/></button>}</div>)}
+          {pendingFiles.map((file, index) => <div key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3 dark:border-blue-900 dark:bg-blue-950/20"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-950"><FileText className="h-4 w-4"/></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{file.name}</p><p className="text-xs text-blue-600">{formatFileSize(file.size)} {tr("· พร้อมอัปโหลดเมื่อบันทึก")}</p></div><button type="button" onClick={() => removePendingAttachment(index)} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" title={tr("นำออก")}><X className="h-4 w-4"/></button></div>)}
         </div>}
       </div>
 
@@ -1022,9 +1024,9 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
         <div className="flex flex-col md:flex-row justify-between md:items-end mb-6 border-b pb-4 gap-4">
           <div>
             <h2 className="text-xl font-bold flex items-center gap-2">
-              Signatures (รายชื่อผู้เซ็น)
+              {tr("Signatures (รายชื่อผู้เซ็น)")}
             </h2>
-            <p className="text-xs text-gray-500 mt-1">เพิ่มและแก้ไขผู้เซ็นได้เอง หรือเลือก Memo Type / เทมเพลตเพื่อเติมรายชื่ออัตโนมัติ ระบบจะจัดตำแหน่งตามจำนวนผู้เซ็น</p>
+            <p className="text-xs text-gray-500 mt-1">{tr("เพิ่มและแก้ไขผู้เซ็นได้เอง หรือเลือก Memo Type / เทมเพลตเพื่อเติมรายชื่ออัตโนมัติ ระบบจะจัดตำแหน่งตามจำนวนผู้เซ็น")}</p>
         </div>
 
           {!isCancelled && !isFinal && (
@@ -1032,7 +1034,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               {/* Template Selector Section */}
               <div className="flex items-center gap-2 bg-gray-50 dark:bg-slate-800 p-2 rounded-lg border border-gray-200 dark:border-slate-700 w-full md:w-auto">
                 {isLoadingTemplates ? (
-                  <div className="flex items-center text-sm text-gray-500 px-3 py-1.5"><Loader2 size={16} className="animate-spin mr-2"/> โหลดเทมเพลต...</div>
+                  <div className="flex items-center text-sm text-gray-500 px-3 py-1.5"><Loader2 size={16} className="animate-spin mr-2"/> {tr("โหลดเทมเพลต...")}</div>
                 ) : (
                   <>
                     <select 
@@ -1040,7 +1042,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                       onChange={e => handleTemplateSelection(e.target.value)}
                       className="text-sm px-3 py-1.5 border border-gray-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 min-w-[150px]"
                     >
-                      <option value="">-- เลือกเทมเพลตลายเซ็น --</option>
+                      <option value="">{tr("-- เลือกเทมเพลตลายเซ็น --")}</option>
                       {templates.map(t => (
                         <option key={t.id} value={t.id}>{t.name} ({t.items.length})</option>
                       ))}
@@ -1049,7 +1051,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                       type="button" 
                       onClick={() => setIsTemplateManagerOpen(true)}
                       className="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md transition-colors"
-                      title="จัดการเทมเพลต"
+                      title={tr("จัดการเทมเพลต")}
                     >
                       <Bookmark size={16} />
                     </button>
@@ -1065,10 +1067,10 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                   className="text-sm flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 px-2 py-1.5 font-medium transition-colors disabled:opacity-50"
                 >
                   {saveTemplateLoading ? <Loader2 size={16} className="animate-spin" /> : <BookmarkPlus size={16} />} 
-                  บันทึกเป็นเทมเพลต
+                  {tr("บันทึกเป็นเทมเพลต")}
                 </button>
                 <button type="button" onClick={addSignature} className="text-sm flex items-center gap-1 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-colors font-medium border border-gray-200 dark:border-slate-600">
-                  <Plus size={16} /> Add Signature Box
+                  <Plus size={16} /> {tr("Add Signature Box")}
                 </button>
               </div>
             </div>
@@ -1077,8 +1079,8 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
         {approvalSignatureSource && (
           <div className="mb-5 flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30 sm:flex-row sm:items-center sm:justify-between">
-            <div><div className="font-bold text-blue-800 dark:text-blue-200">ชุดลายเซ็นจาก E‑Documents</div><div className="text-xs text-blue-600 dark:text-blue-300">{approvalSignatureSource} · เรียงตาม Approval Chain และตัดผู้อนุมัติซ้ำแล้ว</div></div>
-            <span className="w-fit rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">{signatures.length} รายชื่อ</span>
+            <div><div className="font-bold text-blue-800 dark:text-blue-200">{tr("ชุดลายเซ็นจาก E‑Documents")}</div><div className="text-xs text-blue-600 dark:text-blue-300">{approvalSignatureSource} {tr("· เรียงตาม Approval Chain และตัดผู้อนุมัติซ้ำแล้ว")}</div></div>
+            <span className="w-fit rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">{signatures.length} {tr("รายชื่อ")}</span>
           </div>
         )}
         
@@ -1096,7 +1098,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               
               <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Role (เช่น นำเสนอโดย, อนุมัติโดย)</label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Role (เช่น นำเสนอโดย, อนุมัติโดย)")}</label>
                   <select
                     value={sig.role}
                     onChange={e => handleSignatureRoleChange(index, e.target.value)}
@@ -1104,14 +1106,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                     disabled={isCancelled || Boolean(lockedSignatureReason(sig, index))}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-slate-600 rounded-md focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60"
                   >
-                    {!SIGNATURE_ROLES.includes(sig.role) && sig.role && <option value={sig.role}>{sig.role} (ข้อมูลเดิม)</option>}
+                    {!SIGNATURE_ROLES.includes(sig.role) && sig.role && <option value={sig.role}>{sig.role} {tr("(ข้อมูลเดิม)")}</option>}
                     {SIGNATURE_ROLES
                       .filter((role) => index === 0 || role !== 'นำเสนอโดย')
-                      .map((role) => <option value={role} key={role}>{role}</option>)}
+                      .map((role) => <option value={role} key={role}>{tr(role)}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Name (ชื่อ-นามสกุล)</label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Name (ชื่อ-นามสกุล)")}</label>
                   <SearchableSelect
                     value={sig.approverId || ''}
                     onChange={(value) => handleSignatureUserChange(index, value)}
@@ -1123,14 +1125,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                             : []),
                           ...approverOptions.filter((option) => option.value === sig.approverId || !signatures.some((signature, signatureIndex) => signatureIndex !== index && signature.approverId === option.value)),
                         ]}
-                    placeholder="ค้นหาและเลือกผู้เซ็น..."
-                    ariaLabel={`ค้นหาและเลือกผู้เซ็นลำดับ ${index + 1}`}
+                    placeholder={tr("ค้นหาและเลือกผู้เซ็น...")}
+                    ariaLabel={tr("ค้นหาและเลือกผู้เซ็นลำดับ {0}", index + 1)}
                     compact
                     disabled={isCancelled || Boolean(lockedSignatureReason(sig, index))}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Position (ตำแหน่ง)</label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Position (ตำแหน่ง)")}</label>
                   <input
                     type="text"
                     value={sig.position || ''}
@@ -1142,19 +1144,19 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               </div>
               
               {!isCancelled && !lockedSignatureReason(sig, index) && (
-                <button type="button" onClick={() => removeSignature(index)} className="text-red-500 hover:text-red-700 p-2 ml-2 self-start md:self-center" title="Delete">
+                <button type="button" onClick={() => removeSignature(index)} className="text-red-500 hover:text-red-700 p-2 ml-2 self-start md:self-center" title={tr("Delete")}>
                   <Trash2 size={20} />
                 </button>
               )}
               {!isCancelled && lockedSignatureReason(sig, index) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200" title="รายชื่อนี้ถูกกำหนดโดยระบบและไม่สามารถแก้ไขหรือลบได้">
-                  <Lock size={13}/>{lockedSignatureReason(sig, index)}
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200" title={tr("รายชื่อนี้ถูกกำหนดโดยระบบและไม่สามารถแก้ไขหรือลบได้")}>
+                  <Lock size={13}/>{tr(lockedSignatureReason(sig, index) ?? '')}
                 </span>
               )}
             </div>
           ))}
           {signatures.length === 0 && (
-            <p className="text-center text-gray-500 py-4">No signatures added.</p>
+            <p className="text-center text-gray-500 py-4">{tr("No signatures added.")}</p>
           )}
         </div>
       </div>
@@ -1162,15 +1164,15 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       {/* Footer Remarks / หมายเหตุกั้นท้าย */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6">
         <div className="mb-4 border-b pb-3">
-          <h2 className="text-xl font-bold">หมายเหตุกั้นท้าย (Footer Remarks)</h2>
+          <h2 className="text-xl font-bold">{tr("หมายเหตุกั้นท้าย (Footer Remarks)")}</h2>
           <p className="text-xs text-gray-500 mt-1">
-            ข้อความหมายเหตุเพิ่มเติมที่จะแสดงในส่วนกั้นท้ายเอกสาร (ใต้ลายเซ็น) เช่น เงื่อนไข สิทธิ ข้อกำหนด หรือคำชี้แจงเพิ่มเติม
+            {tr("ข้อความหมายเหตุเพิ่มเติมที่จะแสดงในส่วนกั้นท้ายเอกสาร (ใต้ลายเซ็น) เช่น เงื่อนไข สิทธิ ข้อกำหนด หรือคำชี้แจงเพิ่มเติม")}
           </p>
         </div>
         <textarea
           value={remark}
           onChange={e => { setRemark(e.target.value); handleChange(); }}
-          placeholder="เช่น หมายเหตุ: 1. อุปกรณ์คอมพิวเตอร์และสิทธิ์การใช้งานถือเป็นกรรมสิทธิ์ของโรงแรม S Hotel&#10;2. เมื่อสิ้นสุดการใช้งานต้องส่งมอบคืนแผนก IT ทันที"
+          placeholder={tr("เช่น หมายเหตุ: 1. อุปกรณ์คอมพิวเตอร์และสิทธิ์การใช้งานถือเป็นกรรมสิทธิ์ของโรงแรม S Hotel\n2. เมื่อสิ้นสุดการใช้งานต้องส่งมอบคืนแผนก IT ทันที")}
           rows={3}
           disabled={isCancelled}
           className="w-full px-4 py-2.5 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm font-sans"
@@ -1179,7 +1181,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
 
       <div className="flex gap-4 justify-end">
         <Link href={isEdit && initialData?.id ? `/memos/${initialData.id}` : "/memos"} className="px-6 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors text-sm font-medium">
-          Cancel
+          {tr("Cancel")}
         </Link>
         {!isCancelled && (
           <>
@@ -1189,7 +1191,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               disabled={loading || !departmentId || !subject || !content}
               className="px-6 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
             >
-              <Save size={18} /> {isEdit ? 'Save Changes' : 'Save Draft'}
+              <Save size={18} /> {isEdit ? tr("Save Changes") : tr("Save Draft")}
             </button>
             <button
               type="button"
@@ -1197,7 +1199,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               disabled={loading || !departmentId || !subject || !content}
               className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
             >
-              <Eye size={18} /> Save & Preview
+              <Eye size={18} /> {tr("Save & Preview")}
             </button>
           </>
         )}
@@ -1223,9 +1225,9 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <Bookmark size={24} />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">ใช้เทมเพลต "{pendingTemplate.name}" หรือไม่?</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{tr("ใช้เทมเพลต \"")}{pendingTemplate.name}{tr("\" หรือไม่?")}</h3>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                รายชื่อผู้เซ็นที่คุณกรอกไว้อยู่ในขณะนี้จะถูก <strong className="text-gray-700 dark:text-gray-200">แทนที่ทั้งหมด</strong> ด้วยข้อมูลจากเทมเพลต
+                {tr("รายชื่อผู้เซ็นที่คุณกรอกไว้อยู่ในขณะนี้จะถูก")} <strong className="text-gray-700 dark:text-gray-200">{tr("แทนที่ทั้งหมด")}</strong> {tr("ด้วยข้อมูลจากเทมเพลต")}
               </p>
             </div>
             <div className="flex items-center gap-3 w-full mt-2">
@@ -1234,14 +1236,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                 onClick={cancelTemplateOverwrite}
                 className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-800 dark:text-gray-200 rounded-xl font-medium transition-colors"
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="button"
                 onClick={confirmTemplateOverwrite}
                 className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors shadow-sm"
               >
-                ตกลง
+                {tr("ตกลง")}
               </button>
             </div>
           </div>
@@ -1256,19 +1258,19 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
               <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center">
                 <BookmarkPlus size={20} />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">บันทึกเป็นเทมเพลต</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">{tr("บันทึกเป็นเทมเพลต")}</h3>
             </div>
             
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                ตั้งชื่อเทมเพลตชุดลายเซ็นนี้
+                {tr("ตั้งชื่อเทมเพลตชุดลายเซ็นนี้")}
               </label>
               <input
                 type="text"
                 autoFocus
                 value={saveTemplateName}
                 onChange={(e) => setSaveTemplateName(e.target.value)}
-                placeholder="เช่น หัวหน้าแผนกบุคคล"
+                placeholder={tr("เช่น หัวหน้าแผนกบุคคล")}
                 className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-800 text-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -1286,7 +1288,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                 className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
                 disabled={saveTemplateLoading}
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="button"
@@ -1295,7 +1297,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                 className="px-5 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {saveTemplateLoading && <Loader2 size={16} className="animate-spin" />}
-                บันทึก
+                {tr("บันทึก")}
               </button>
             </div>
           </div>

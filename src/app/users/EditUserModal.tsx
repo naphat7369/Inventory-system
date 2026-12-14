@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { BranchPicker } from './BranchPicker';
 
 import React, { useState, useEffect } from 'react';
@@ -38,6 +39,7 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ isOpen, onClose, user, departments = [], branches = [], onSuccess }: EditUserModalProps) {
+  const tr = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [changePassword, setChangePassword] = useState(false);
@@ -134,7 +136,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-lg">
             <User className="w-5 h-5" />
-            <span>แก้ไขข้อมูลผู้ใช้งาน & สิทธิ์ (Edit User Profile)</span>
+            <span>{tr("แก้ไขข้อมูลผู้ใช้งาน & สิทธิ์ (Edit User Profile)")}</span>
           </div>
           <button
             onClick={onClose}
@@ -146,24 +148,24 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
 
         {generatedPassword ? (
           <div className="space-y-3 p-6">
-            <label htmlFor="reset-user-password" className="block text-sm font-semibold">รหัสผ่านชั่วคราวสำหรับ {username}</label>
+            <label htmlFor="reset-user-password" className="block text-sm font-semibold">{tr("รหัสผ่านชั่วคราวสำหรับ")} {username}</label>
             <input id="reset-user-password" readOnly value={generatedPassword} onFocus={(event) => event.currentTarget.select()}
               className="w-full rounded-lg border px-3 py-2 font-mono" />
-            <p className="text-sm text-slate-500">คัดลอกและส่งให้ผู้ใช้เพื่อเข้าสู่ระบบและตั้งรหัสผ่านใหม่</p>
-            <button type="button" onClick={() => { onSuccess(); onClose(); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-white">เสร็จสิ้น</button>
+            <p className="text-sm text-slate-500">{tr("คัดลอกและส่งให้ผู้ใช้เพื่อเข้าสู่ระบบและตั้งรหัสผ่านใหม่")}</p>
+            <button type="button" onClick={() => { onSuccess(); onClose(); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-white">{tr("เสร็จสิ้น")}</button>
           </div>
         ) : <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           {/* Username */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              Username <span className="text-rose-500">*</span>
+              {tr("Username")} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -183,15 +185,15 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
                 if (event.target.checked) setRequirePasswordSetup(false);
                 if (!event.target.checked) setPassword('');
               }} />
-              เปลี่ยนรหัสผ่านให้ผู้ใช้
+              {tr("เปลี่ยนรหัสผ่านให้ผู้ใช้")}
             </label>
             {changePassword && (
             <input
               type="password"
-              aria-label="รหัสผ่านใหม่"
+              aria-label={tr("รหัสผ่านใหม่")}
               autoComplete="new-password"
               required
-              placeholder="กรอกรหัสผ่านใหม่"
+              placeholder={tr("กรอกรหัสผ่านใหม่")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-2 w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
@@ -205,19 +207,19 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
                   setPassword('');
                 }
               }} />
-              ให้ผู้ใช้ตั้งรหัสผ่านเองเมื่อเข้าสู่ระบบครั้งถัดไป
+              {tr("ให้ผู้ใช้ตั้งรหัสผ่านเองเมื่อเข้าสู่ระบบครั้งถัดไป")}
             </label>
-            {requirePasswordSetup && <p className="mt-1 text-xs text-slate-500">เมื่อบันทึก รหัสชั่วคราวจะแทนรหัสเดิม</p>}
+            {requirePasswordSetup && <p className="mt-1 text-xs text-slate-500">{tr("เมื่อบันทึก รหัสชั่วคราวจะแทนรหัสเดิม")}</p>}
           </div>
 
           {/* Full Name */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              ชื่อ - นามสกุล (Full Name)
+              {tr("ชื่อ - นามสกุล (Full Name)")}
             </label>
             <input
               type="text"
-              placeholder="เช่น นายสมชาย ใจดี"
+              placeholder={tr("เช่น นายสมชาย ใจดี")}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
@@ -234,14 +236,14 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
             }}/>
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              แผนก / หน่วยงานที่สังกัด (Department)
+              {tr("แผนก / หน่วยงานที่สังกัด (Department)")}
             </label>
             <select
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
             >
-              <option value="">-- ไม่ระบุแผนก --</option>
+              <option value="">{tr("-- ไม่ระบุแผนก --")}</option>
               {departments.filter(() => branchId !== '__ALL__').map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} ({d.code})
@@ -250,17 +252,17 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3"><div><label className="block text-xs font-bold mb-1">ตำแหน่ง</label><input value={position} onChange={(e) => setPosition(e.target.value)} className="w-full px-3.5 py-2.5 border rounded-xl dark:bg-slate-800"/></div><div><label className="block text-xs font-bold mb-1">Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3.5 py-2.5 border rounded-xl dark:bg-slate-800"/></div></div>
-          <label className="flex items-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-semibold"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)}/> Active</label>
+          <div className="grid grid-cols-2 gap-3"><div><label className="block text-xs font-bold mb-1">{tr("ตำแหน่ง")}</label><input value={position} onChange={(e) => setPosition(e.target.value)} className="w-full px-3.5 py-2.5 border rounded-xl dark:bg-slate-800"/></div><div><label className="block text-xs font-bold mb-1">{tr("Email")}</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3.5 py-2.5 border rounded-xl dark:bg-slate-800"/></div></div>
+          <label className="flex items-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-semibold"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)}/> {tr("Active")}</label>
 
           {/* Phone */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              เบอร์โทรศัพท์ / ช่องทางติดต่อ (Contact)
+              {tr("เบอร์โทรศัพท์ / ช่องทางติดต่อ (Contact)")}
             </label>
             <input
               type="text"
-              placeholder="เช่น 081-234-5678, เบอร์ภายใน 102"
+              placeholder={tr("เช่น 081-234-5678, เบอร์ภายใน 102")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
@@ -270,15 +272,15 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
           {/* Role */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              สิทธิ์การใช้งาน (Role)
+              {tr("สิทธิ์การใช้งาน (Role)")}
             </label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-semibold"
             >
-              <option value="STAFF">STAFF (ยืมอุปกรณ์ & ดูสถานะตนเอง)</option>
-              <option value="ADMIN">ADMIN (จัดการระบบ สต็อก และสิทธิ์ทั้งหมด)</option>
+              <option value="STAFF">{tr("STAFF (ยืมอุปกรณ์ & ดูสถานะตนเอง)")}</option>
+              <option value="ADMIN">{tr("ADMIN (จัดการระบบ สต็อก และสิทธิ์ทั้งหมด)")}</option>
             </select>
           </div>
 
@@ -289,14 +291,14 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
               onClick={onClose}
               className="px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition disabled:opacity-50"
             >
-              {loading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไขผู้ใช้งาน'}
+              {loading ? tr("กำลังบันทึก...") : tr("บันทึกการแก้ไขผู้ใช้งาน")}
             </button>
           </div>
         </form>}

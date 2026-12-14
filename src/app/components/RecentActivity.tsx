@@ -1,7 +1,9 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { Activity } from 'lucide-react';
 
 export async function RecentActivity() {
+  const tr = await getTranslation();
   const activities = await prisma.auditLog.findMany({
     orderBy: { createdAt: 'desc' },
     take: 10
@@ -12,12 +14,12 @@ export async function RecentActivity() {
       <div className="absolute top-0 left-0 w-full h-1 bg-accent-secondary"></div>
       <div className="flex items-center gap-2 mb-6">
         <Activity size={18} className="text-accent-secondary" />
-        <h2 className="font-display uppercase tracking-widest text-[0.8rem] text-text">Recent Activity</h2>
+        <h2 className="font-display uppercase tracking-widest text-[0.8rem] text-text">{tr("Recent Activity")}</h2>
       </div>
       
       {activities.length === 0 ? (
         <div className="font-mono text-sm text-text/50 flex justify-center items-center h-48 border border-dashed border-border">
-          [ No recent activity registered ]
+          {tr("[ No recent activity registered ]")}
         </div>
       ) : (
         <ul className="space-y-4">

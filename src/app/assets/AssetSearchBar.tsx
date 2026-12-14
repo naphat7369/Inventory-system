@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { getAssetSuggestions } from '@/app/actions';
 
 export function AssetSearchBar({ defaultValue }: { defaultValue: string }) {
+  const tr = useTranslation();
   const [query, setQuery] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -67,7 +69,7 @@ export function AssetSearchBar({ defaultValue }: { defaultValue: string }) {
         onFocus={() => {
           if (suggestions.length > 0) setShowDropdown(true);
         }}
-        placeholder="Search by ID, Name, or Owner..." 
+        placeholder={tr("Search by ID, Name, or Owner...")}
         className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500"
         autoComplete="off"
       />
@@ -75,7 +77,7 @@ export function AssetSearchBar({ defaultValue }: { defaultValue: string }) {
       {showDropdown && (query.length >= 2) && (
         <div className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg overflow-hidden">
           {isLoading ? (
-            <div className="p-3 text-sm text-gray-500 dark:text-gray-400 text-center font-mono">Loading...</div>
+            <div className="p-3 text-sm text-gray-500 dark:text-gray-400 text-center font-mono">{tr("Loading...")}</div>
           ) : suggestions.length > 0 ? (
             <ul className="max-h-60 overflow-y-auto">
               {suggestions.map((asset) => (
@@ -90,7 +92,7 @@ export function AssetSearchBar({ defaultValue }: { defaultValue: string }) {
               ))}
             </ul>
           ) : (
-            <div className="p-3 text-sm text-gray-500 dark:text-gray-400 text-center font-mono">No matches found</div>
+            <div className="p-3 text-sm text-gray-500 dark:text-gray-400 text-center font-mono">{tr("No matches found")}</div>
           )}
         </div>
       )}

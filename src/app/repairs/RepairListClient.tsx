@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, Search, Filter, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { updateRepairLog } from '@/app/actions';
 
 export function RepairListClient({ repairs, currentStatus, currentSort, currentPage, totalPages }: any) {
+  const tr = useTranslation();
   const router = useRouter();
   const [selectedRepair, setSelectedRepair] = useState<any>(null);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -58,7 +60,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
   };
 
   const markCompleted = async () => {
-    if (!confirm('Mark this repair as COMPLETED?')) return;
+    if (!confirm(tr("Mark this repair as COMPLETED?"))) return;
     setIsUpdating(true);
     try {
       await updateRepairLog(selectedRepair.id, { status: 'COMPLETED' });
@@ -83,22 +85,22 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                 onChange={(e) => updateFilters('status', e.target.value)}
                 className="bg-white dark:bg-slate-900 border border-[#D4D6CF] dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-sm px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
-                <option value="ALL">All Statuses</option>
-                <option value="IN_PROGRESS">In Progress</option>
-                <option value="WAITING_FOR_PARTS">Waiting for Parts</option>
-                <option value="COMPLETED">Completed</option>
+                <option value="ALL">{tr("All Statuses")}</option>
+                <option value="IN_PROGRESS">{tr("In Progress")}</option>
+                <option value="WAITING_FOR_PARTS">{tr("Waiting for Parts")}</option>
+                <option value="COMPLETED">{tr("Completed")}</option>
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-500 dark:text-gray-400">Sort:</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">{tr("Sort:")}</span>
               <select 
                 value={currentSort}
                 onChange={(e) => updateFilters('sort', e.target.value)}
                 className="bg-white dark:bg-slate-900 border border-[#D4D6CF] dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-sm px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
-                <option value="sent-date-desc">Newest First</option>
-                <option value="sent-date-asc">Oldest First</option>
-                <option value="days-pending">Days Pending (High to Low)</option>
+                <option value="sent-date-desc">{tr("Newest First")}</option>
+                <option value="sent-date-asc">{tr("Oldest First")}</option>
+                <option value="days-pending">{tr("Days Pending (High to Low)")}</option>
               </select>
             </div>
           </div>
@@ -108,12 +110,12 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
           <table className="w-full text-left">
             <thead className="bg-gray-50 dark:bg-slate-800/60 border-b border-[#D4D6CF] dark:border-slate-700">
               <tr>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Asset</th>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Status</th>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Reason</th>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Sent Date</th>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Days Pending</th>
-                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">Cost</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Asset")}</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Status")}</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Reason")}</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Sent Date")}</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Days Pending")}</th>
+                <th className="p-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">{tr("Cost")}</th>
               </tr>
             </thead>
             <tbody>
@@ -136,7 +138,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                         repair.status === 'IN_PROGRESS' ? 'bg-[#E24A22]/10 text-[#E24A22] dark:bg-orange-950/40 dark:text-orange-400' :
                         'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-400'
                       }`}>
-                        {repair.status.replace(/_/g, ' ')}
+                        {tr(repair.status)}
                       </span>
                     </td>
                     <td className="p-4 text-sm text-slate-800 dark:text-slate-200 max-w-[200px] truncate">{repair.reason}</td>
@@ -145,7 +147,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                     </td>
                     <td className="p-4 text-sm font-[family-name:var(--font-jetbrains)]">
                       <span className={isWarning ? 'text-[#E24A22] dark:text-orange-400 font-bold' : 'text-gray-600 dark:text-gray-400'}>
-                        {days} days
+                        {days} {tr("days")}
                       </span>
                     </td>
                     <td className="p-4 text-sm font-[family-name:var(--font-jetbrains)] text-gray-600 dark:text-gray-400">
@@ -156,7 +158,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
               })}
               {repairs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">No repair jobs found.</td>
+                  <td colSpan={6} className="p-8 text-center text-gray-500 dark:text-gray-400">{tr("No repair jobs found.")}</td>
                 </tr>
               )}
             </tbody>
@@ -166,7 +168,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
         {totalPages > 1 && (
           <div className="bg-[#F8F9F5] dark:bg-slate-800/80 p-4 border-t border-[#D4D6CF] dark:border-slate-700 flex items-center justify-between">
             <div className="text-sm text-gray-600 dark:text-gray-400 font-[family-name:var(--font-inter)]">
-              Page {currentPage} of {totalPages}
+              {tr("Page")} {currentPage} {tr("of")} {totalPages}
             </div>
             <div className="flex gap-2">
               <button 
@@ -192,7 +194,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-slate-900 rounded-sm shadow-xl w-full max-w-lg overflow-hidden border border-[#D4D6CF] dark:border-slate-700">
             <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700 flex justify-between items-center">
-              <h2 className="font-bold text-lg text-slate-900 dark:text-slate-100">Update Repair Job</h2>
+              <h2 className="font-bold text-lg text-slate-900 dark:text-slate-100">{tr("Update Repair Job")}</h2>
               <button onClick={() => setSelectedRepair(null)} className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100">
                 <X size={20} />
               </button>
@@ -209,33 +211,33 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                   selectedRepair.status === 'IN_PROGRESS' ? 'bg-[#E24A22]/10 text-[#E24A22] dark:bg-orange-950/40 dark:text-orange-400' :
                   'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-400'
                 }`}>
-                  {selectedRepair.status.replace(/_/g, ' ')}
+                  {tr(selectedRepair.status)}
                 </span>
               </div>
               <div className="text-sm text-slate-800 dark:text-slate-200 bg-[#F8F9F5] dark:bg-slate-800 p-3 rounded-sm border border-[#D4D6CF] dark:border-slate-700">
-                <strong>Reason:</strong> {selectedRepair.reason}
+                <strong>{tr("Reason:")}</strong> {selectedRepair.reason}
               </div>
             </div>
 
             <form onSubmit={handleUpdate} className="p-6 space-y-4 bg-white dark:bg-slate-900">
-              {error && <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 rounded-sm text-sm">{error}</div>}
+              {error && <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 rounded-sm text-sm">{tr.message(error)}</div>}
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="status" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                  <label htmlFor="status" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{tr("Status")}</label>
                   <select 
                     id="status" 
                     name="status" 
                     defaultValue={selectedRepair.status}
                     className="w-full border border-[#D4D6CF] dark:border-slate-700 rounded-sm p-2.5 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-[family-name:var(--font-inter)]"
                   >
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="WAITING_FOR_PARTS">Waiting for Parts</option>
-                    <option value="COMPLETED">Completed</option>
+                    <option value="IN_PROGRESS">{tr("In Progress")}</option>
+                    <option value="WAITING_FOR_PARTS">{tr("Waiting for Parts")}</option>
+                    <option value="COMPLETED">{tr("Completed")}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="cost" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Cost ($)</label>
+                  <label htmlFor="cost" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{tr("Cost ($)")}</label>
                   <input 
                     type="number" 
                     step="0.01"
@@ -250,26 +252,26 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
               </div>
 
               <div>
-                <label htmlFor="technician" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Technician / Vendor</label>
+                <label htmlFor="technician" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{tr("Technician / Vendor")}</label>
                 <input 
                   type="text" 
                   id="technician" 
                   name="technician" 
                   defaultValue={selectedRepair.technician || ''}
                   className="w-full border border-[#D4D6CF] dark:border-slate-700 rounded-sm p-2.5 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-[family-name:var(--font-inter)]"
-                  placeholder="Who is repairing this?"
+                  placeholder={tr("Who is repairing this?")}
                 />
               </div>
 
               <div>
-                <label htmlFor="resolution" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Resolution / Fix Description</label>
+                <label htmlFor="resolution" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{tr("Resolution / Fix Description")}</label>
                 <textarea 
                   id="resolution" 
                   name="resolution" 
                   rows={2}
                   defaultValue={selectedRepair.resolution || ''}
                   className="w-full border border-[#D4D6CF] dark:border-slate-700 rounded-sm p-2.5 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 resize-none font-[family-name:var(--font-inter)]"
-                  placeholder="What was fixed?"
+                  placeholder={tr("What was fixed?")}
                 />
               </div>
 
@@ -281,7 +283,7 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                     disabled={isUpdating}
                     className="flex items-center gap-2 px-4 py-2 bg-[#4C6246] dark:bg-emerald-600 text-white font-medium rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
-                    <Check size={18} /> Mark as Completed
+                    <Check size={18} /> {tr("Mark as Completed")}
                   </button>
                 ) : <div></div>}
                 <div className="flex gap-2">
@@ -290,14 +292,14 @@ export function RepairListClient({ repairs, currentStatus, currentSort, currentP
                     onClick={() => setSelectedRepair(null)}
                     className="px-4 py-2 text-slate-700 dark:text-slate-300 font-medium hover:bg-gray-100 dark:hover:bg-slate-800 rounded-sm transition-colors border border-[#D4D6CF] dark:border-slate-700 bg-white dark:bg-slate-800"
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                   <button 
                     type="submit" 
                     disabled={isUpdating}
                     className="px-4 py-2 bg-slate-900 dark:bg-blue-600 text-white font-medium rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
-                    Save Changes
+                    {tr("Save Changes")}
                   </button>
                 </div>
               </div>

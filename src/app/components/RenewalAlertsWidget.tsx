@@ -1,9 +1,11 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { FileText, AlertTriangle, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { computeRenewalStatus } from '@/app/actions';
 
 export async function RenewalAlertsWidget() {
+  const tr = await getTranslation();
   const contracts = await prisma.renewalContract.findMany({
     orderBy: { endDate: 'asc' },
     select: {
@@ -43,15 +45,15 @@ export async function RenewalAlertsWidget() {
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-gray-100">สัญญาต่ออายุทั้งหมดเป็นปกติ</h3>
-            <p className="text-xs text-gray-400">ไม่มีสัญญาที่หมดอายุหรือใกล้หมดอายุในขณะนี้</p>
+            <h3 className="text-sm font-bold text-gray-100">{tr("สัญญาต่ออายุทั้งหมดเป็นปกติ")}</h3>
+            <p className="text-xs text-gray-400">{tr("ไม่มีสัญญาที่หมดอายุหรือใกล้หมดอายุในขณะนี้")}</p>
           </div>
         </div>
         <Link
           href="/renewals"
           className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-blue-400 rounded-lg transition-colors"
         >
-          ไปที่คลังเอกสารต่ออายุ
+          {tr("ไปที่คลังเอกสารต่ออายุ")}
           <ArrowRight size={14} />
         </Link>
       </div>
@@ -65,13 +67,13 @@ export async function RenewalAlertsWidget() {
           <FileText size={22} className="text-amber-400" />
           <div>
             <h3 className="text-sm font-bold text-gray-100 flex items-center gap-2">
-              การแจ้งเตือนต่ออายุสัญญา (Contract Renewal Alerts)
+              {tr("การแจ้งเตือนต่ออายุสัญญา (Contract Renewal Alerts)")}
               <span className="px-2 py-0.5 bg-red-500/20 text-red-300 border border-red-500/30 rounded-full text-xs">
-                {alertItems.length} รายการ
+                {alertItems.length} {tr("รายการ")}
               </span>
             </h3>
             <p className="text-xs text-gray-400">
-              พบหมดอายุแล้ว {expiredCount} รายการ และกำลังจะหมดอายุเร็วๆ นี้ {expiringSoonCount} รายการ
+              {tr("พบหมดอายุแล้ว")} {expiredCount} {tr("รายการ และกำลังจะหมดอายุเร็วๆ นี้")} {expiringSoonCount} {tr("รายการ")}
             </p>
           </div>
         </div>
@@ -79,7 +81,7 @@ export async function RenewalAlertsWidget() {
           href="/renewals"
           className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg transition-colors shrink-0"
         >
-          จัดการเอกสารทั้งหมด
+          {tr("จัดการเอกสารทั้งหมด")}
           <ArrowRight size={14} />
         </Link>
       </div>
@@ -99,25 +101,25 @@ export async function RenewalAlertsWidget() {
               <div className="flex items-center justify-between mb-1">
                 <span className="font-semibold text-gray-200 truncate pr-2">{item.title}</span>
                 <span className="text-[10px] px-1.5 py-0.5 bg-gray-900/80 rounded border border-gray-700">
-                  {item.category}
+                  {tr(item.category)}
                 </span>
               </div>
-              {item.contractNo && <p className="text-[11px] text-gray-400 mb-2">เลขที่: {item.contractNo}</p>}
+              {item.contractNo && <p className="text-[11px] text-gray-400 mb-2">{tr("เลขที่:")} {item.contractNo}</p>}
             </div>
 
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-800/80 text-[11px]">
               <span className="text-gray-400">
-                หมดอายุ: {new Date(item.endDate).toLocaleDateString('th-TH')}
+                {tr("หมดอายุ:")} {new Date(item.endDate).toLocaleDateString(tr.locale)}
               </span>
               {item.status === 'EXPIRED' ? (
                 <span className="font-bold text-red-400 flex items-center gap-1">
                   <AlertTriangle size={12} />
-                  หมดอายุแล้ว
+                  {tr("หมดอายุแล้ว")}
                 </span>
               ) : (
                 <span className="font-bold text-amber-400 flex items-center gap-1">
                   <Clock size={12} />
-                  อีก {item.daysLeft} วัน
+                  {tr("อีก")} {item.daysLeft} {tr("วัน")}
                 </span>
               )}
             </div>

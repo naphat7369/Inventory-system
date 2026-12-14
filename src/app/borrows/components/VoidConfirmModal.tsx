@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { X, AlertOctagon, AlertCircle } from 'lucide-react';
 import { voidBorrowLog } from '../actions';
@@ -17,6 +18,7 @@ export default function VoidConfirmModal({
   borrowLog,
   onSuccess,
 }: VoidConfirmModalProps) {
+  const tr = useTranslation();
   const [voidReason, setVoidReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export default function VoidConfirmModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-rose-50/50 dark:bg-rose-950/20">
           <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-lg">
             <AlertOctagon className="w-5 h-5" />
-            <span>ยกเลิกรายการยืม (Void)</span>
+            <span>{tr("ยกเลิกรายการยืม (Void)")}</span>
           </div>
           <button
             onClick={onClose}
@@ -74,26 +76,26 @@ export default function VoidConfirmModal({
           {error && (
             <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           <div className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-            <p><b>อุปกรณ์:</b> [{borrowLog.asset?.assetId}] {borrowLog.asset?.name}</p>
-            <p><b>ผู้ยืม:</b> {borrowLog.borrowerName}</p>
+            <p><b>{tr("อุปกรณ์:")}</b> [{borrowLog.asset?.assetId}] {borrowLog.asset?.name}</p>
+            <p><b>{tr("ผู้ยืม:")}</b> {borrowLog.borrowerName}</p>
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            * การยกเลิกจะเปลี่ยนสถานะอุปกรณ์กลับเป็น <b>Available</b> และจะยังเก็บบันทึกประวัติรายการไว้ในระบบเพื่อการตรวจสอบ (จะไม่ถูกลบออกจาก DB)
+            {tr("* การยกเลิกจะเปลี่ยนสถานะอุปกรณ์กลับเป็น")} <b>{tr("Available")}</b> {tr("และจะยังเก็บบันทึกประวัติรายการไว้ในระบบเพื่อการตรวจสอบ (จะไม่ถูกลบออกจาก DB)")}
           </p>
 
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              เหตุผลในการยกเลิกรายการ <span className="text-rose-500">*</span>
+              {tr("เหตุผลในการยกเลิกรายการ")} <span className="text-rose-500">*</span>
             </label>
             <textarea
               rows={3}
-              placeholder="ระบุเหตุผล เช่น คีย์ลงรายการผิดคน, สแกนรหัสอุปกรณ์ผิดเครื่อง"
+              placeholder={tr("ระบุเหตุผล เช่น คีย์ลงรายการผิดคน, สแกนรหัสอุปกรณ์ผิดเครื่อง")}
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:outline-hidden dark:text-slate-100 resize-none"
@@ -109,14 +111,14 @@ export default function VoidConfirmModal({
               disabled={loading}
               className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-xl shadow-md shadow-rose-600/20 transition flex items-center gap-2 disabled:opacity-50"
             >
-              <span>{loading ? 'กำลังบันทึก...' : 'ยืนยันการยกเลิกรายการ'}</span>
+              <span>{loading ? tr("กำลังบันทึก...") : tr("ยืนยันการยกเลิกรายการ")}</span>
             </button>
           </div>
         </form>

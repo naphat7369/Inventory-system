@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { X, Camera, RefreshCw, Keyboard, AlertCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ interface QrScannerModalProps {
 }
 
 export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrScannerModalProps) {
+  const tr = useTranslation();
   const [manualCode, setManualCode] = useState('');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -100,7 +102,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrSca
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-semibold text-lg">
             <Camera className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <span>สแกน QR Code / Barcode</span>
+            <span>{tr("สแกน QR Code / Barcode")}</span>
           </div>
           <button
             onClick={() => {
@@ -122,7 +124,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrSca
             {cameraError && (
               <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center text-center p-4">
                 <AlertCircle className="w-10 h-10 text-amber-500 mb-2" />
-                <p className="text-sm text-slate-200">{cameraError}</p>
+                <p className="text-sm text-slate-200">{tr.message(cameraError)}</p>
               </div>
             )}
 
@@ -132,23 +134,23 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrSca
                   type="button"
                   onClick={handleToggleCamera}
                   className="bg-slate-800/80 hover:bg-slate-700 text-white p-2 rounded-full backdrop-blur-xs transition flex items-center gap-1 text-xs px-3"
-                  title="สลับกล้อง"
+                  title={tr("สลับกล้อง")}
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>สลับกล้อง</span>
+                  <span>{tr("สลับกล้อง")}</span>
                 </button>
               </div>
             )}
           </div>
 
           <p className="text-xs text-center text-slate-500 dark:text-slate-400">
-            ส่องกล้องไปที่ป้าย QR Code หรือ Barcode รหัสทรัพย์สิน
+            {tr("ส่องกล้องไปที่ป้าย QR Code หรือ Barcode รหัสทรัพย์สิน")}
           </p>
 
           {/* Manual Input Fallback */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              กรอกรหัส Asset ID ด้วยมือ (Manual Fallback):
+              {tr("กรอกรหัส Asset ID ด้วยมือ (Manual Fallback):")}
             </label>
             <form onSubmit={handleManualSubmit} className="flex gap-2">
               <div className="relative flex-1">
@@ -157,7 +159,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrSca
                   type="text"
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  placeholder="เช่น IT-2026-0001"
+                  placeholder={tr("เช่น IT-2026-0001")}
                   className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
                 />
               </div>
@@ -166,7 +168,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }: QrSca
                 disabled={!manualCode.trim()}
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
               >
-                ตกลง
+                {tr("ตกลง")}
               </button>
             </form>
           </div>

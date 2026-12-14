@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createAsset, getNextAssetId } from '@/app/actions';
 
 export default function NewAssetForm({ categories, properties, departments, allAssets }: { categories: any[], properties: any[], departments: any[], allAssets: any[] }) {
+  const tr = useTranslation();
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [selectedProperty, setSelectedProperty] = useState<string>('');
@@ -54,23 +56,23 @@ export default function NewAssetForm({ categories, properties, departments, allA
     <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-6 space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Device Name *</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Device Name *")}</label>
           <input type="text" name="name" required className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Asset ID</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Asset ID")}</label>
           <input 
             type="text" 
             name="assetId" 
             value={assetIdValue}
             readOnly
-            placeholder="Select Property, Category and Department"
+            placeholder={tr("Select Property, Category and Department")}
             className="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 border border-gray-300 dark:border-slate-600 rounded-lg font-mono"
           />
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Property *</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Property *")}</label>
           <select 
             name="propertyId" 
             required
@@ -78,7 +80,7 @@ export default function NewAssetForm({ categories, properties, departments, allA
             onChange={(e) => setSelectedProperty(e.target.value)}
             className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">Select a property</option>
+            <option value="">{tr("Select a property")}</option>
             {properties.map(prop => (
               <option key={prop.id} value={prop.id}>{prop.name}</option>
             ))}
@@ -86,12 +88,12 @@ export default function NewAssetForm({ categories, properties, departments, allA
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Connected To (Parent Asset)</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Connected To (Parent Asset)")}</label>
           <select 
             name="parentId" 
             className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">None</option>
+            <option value="">{tr("None")}</option>
             {allAssets.map(a => (
               <option key={a.id} value={a.id}>{a.assetId} - {a.name}</option>
             ))}
@@ -99,7 +101,7 @@ export default function NewAssetForm({ categories, properties, departments, allA
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category *</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Category *")}</label>
           <select 
             name="categoryId" 
             required 
@@ -107,7 +109,7 @@ export default function NewAssetForm({ categories, properties, departments, allA
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">Select a category</option>
+            <option value="">{tr("Select a category")}</option>
             {categories.map(cat => (
               <option key={cat.id} value={cat.id}>{cat.name}</option>
             ))}
@@ -115,41 +117,41 @@ export default function NewAssetForm({ categories, properties, departments, allA
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Location</label>
-          <input type="text" name="location" placeholder="e.g. Building A - Room 101" className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Location")}</label>
+          <input type="text" name="location" placeholder={tr("e.g. Building A - Room 101")} className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">IP Address</label>
-          <input type="text" name="ipAddress" placeholder="e.g. 192.168.1.100" className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("IP Address")}</label>
+          <input type="text" name="ipAddress" placeholder={tr("e.g. 192.168.1.100")} className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Department *</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Department *")}</label>
           <select name="department" required value={selectedDepartment} onChange={(event) => setSelectedDepartment(event.target.value)} className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="">Select a department</option>
+            <option value="">{tr("Select a department")}</option>
             {departments.map((department) => <option key={department.id} value={department.code}>{department.code} - {department.name}</option>)}
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Owner Inventory</label>
-          <input type="text" name="owner" placeholder="Name of person responsible" className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Owner Inventory")}</label>
+          <input type="text" name="owner" placeholder={tr("Name of person responsible")} className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">OS</label>
-          <input type="text" name="os" placeholder="e.g. Windows 11, macOS" className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("OS")}</label>
+          <input type="text" name="os" placeholder={tr("e.g. Windows 11, macOS")} className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{tr("Status")}</label>
           <select name="status" className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="Available">Available</option>
-            <option value="In-use">In-use</option>
-            <option value="Borrowed">Borrowed</option>
-            <option value="Repairing">Repairing</option>
-            <option value="Disposed">Disposed</option>
+            <option value="Available">{tr("Available")}</option>
+            <option value="In-use">{tr("In-use")}</option>
+            <option value="Borrowed">{tr("Borrowed")}</option>
+            <option value="Repairing">{tr("Repairing")}</option>
+            <option value="Disposed">{tr("Disposed")}</option>
           </select>
         </div>
 
@@ -161,14 +163,14 @@ export default function NewAssetForm({ categories, properties, departments, allA
               defaultChecked
               className="w-4 h-4 text-blue-600 rounded-sm border-gray-300 dark:border-slate-600 focus:ring-blue-500"
             />
-            <span>เปิดอนุญาตให้อุปกรณ์นี้ยืมได้ (Borrowable Asset)</span>
+            <span>{tr("เปิดอนุญาตให้อุปกรณ์นี้ยืมได้ (Borrowable Asset)")}</span>
           </label>
         </div>
       </div>
 
       {customFields.length > 0 && (
         <div className="pt-6 border-t border-gray-100 dark:border-slate-800">
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Custom Fields ({activeCategory?.name})</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">{tr("Custom Fields (")}{activeCategory?.name})</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {customFields.map((field: any) => (
               <div key={field.id}>
@@ -187,10 +189,10 @@ export default function NewAssetForm({ categories, properties, departments, allA
 
       <div className="pt-6 flex justify-end gap-4">
         <button type="button" onClick={() => router.back()} className="px-6 py-2 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
-          Cancel
+          {tr("Cancel")}
         </button>
         <button type="submit" className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700">
-          Save Asset
+          {tr("Save Asset")}
         </button>
       </div>
     </form>

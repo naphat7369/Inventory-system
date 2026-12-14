@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useRouter } from 'next/navigation';
 
 export function MemoBackButton({ fallbackHref }: { fallbackHref: string }) {
+  const tr = useTranslation();
   const router = useRouter();
 
   const goBack = () => {
@@ -19,9 +21,9 @@ export function MemoBackButton({ fallbackHref }: { fallbackHref: string }) {
       type="button"
       onClick={goBack}
       className="flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline"
-      aria-label="กลับไปหน้าก่อนหน้า"
+      aria-label={tr("กลับไปหน้าก่อนหน้า")}
     >
-      &larr; กลับหน้าก่อนหน้า
+      {tr("← กลับหน้าก่อนหน้า")}
     </button>
   );
 }

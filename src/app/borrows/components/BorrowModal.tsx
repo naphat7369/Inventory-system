@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState, useEffect } from 'react';
 import { X, QrCode, User, Building, Phone, Calendar, FileText, CheckCircle2, AlertCircle, Laptop } from 'lucide-react';
 import QrScannerModal from './QrScannerModal';
@@ -49,6 +50,7 @@ export default function BorrowModal({
   initialAssetId = '',
   onSuccess,
 }: BorrowModalProps) {
+  const tr = useTranslation();
   const [borrowerType, setBorrowerType] = useState<'USER' | 'EXTERNAL'>('USER');
   const [selectedAssetId, setSelectedAssetId] = useState(initialAssetId);
   const [borrowQuantity, setBorrowQuantity] = useState(1);
@@ -167,7 +169,7 @@ export default function BorrowModal({
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
             <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-lg">
               <Laptop className="w-5 h-5" />
-              <span>ทำรายการยืมอุปกรณ์</span>
+              <span>{tr("ทำรายการยืมอุปกรณ์")}</span>
             </div>
             <button
               onClick={onClose}
@@ -182,14 +184,14 @@ export default function BorrowModal({
             {error && (
               <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-sm">
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                <span>{error}</span>
+                <span>{tr.message(error)}</span>
               </div>
             )}
 
             {/* Asset Selection with QR Scan */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                เลือกอุปกรณ์ที่จะยืม <span className="text-rose-500">*</span>
+                {tr("เลือกอุปกรณ์ที่จะยืม")} <span className="text-rose-500">*</span>
               </label>
               <div className="flex gap-2">
                 <select
@@ -201,10 +203,10 @@ export default function BorrowModal({
                   className="flex-1 px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
                   required
                 >
-                  <option value="">-- เลือกอุปกรณ์พร้อมใช้งาน ({availableAssets.length} รายการ) --</option>
+                  <option value="">{tr("-- เลือกอุปกรณ์พร้อมใช้งาน (")}{availableAssets.length} {tr("รายการ) --")}</option>
                   {availableAssets.map((asset) => (
                     <option key={asset.id} value={asset.id}>
-                      [{asset.assetId}] {asset.name}{asset.property?.name ? ` (สาขา: ${asset.property.name})` : ''} {asset.isQuantityBased ? `(คงเหลือ ${asset.availableQuantity}/${asset.totalQuantity} ชิ้น)` : ''}
+                      [{asset.assetId}] {asset.name}{asset.property?.name ? tr("(สาขา: {0})", asset.property.name) : ''} {asset.isQuantityBased ? tr("(คงเหลือ {0}/{1} ชิ้น)", asset.availableQuantity, asset.totalQuantity) : ''}
                     </option>
                   ))}
                 </select>
@@ -214,7 +216,7 @@ export default function BorrowModal({
                   className="px-3.5 py-2.5 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-xl text-sm font-medium transition flex items-center gap-1.5 shrink-0"
                 >
                   <QrCode className="w-4 h-4" />
-                  <span className="hidden sm:inline">สแกน QR</span>
+                  <span className="hidden sm:inline">{tr("สแกน QR")}</span>
                 </button>
               </div>
             </div>
@@ -224,15 +226,15 @@ export default function BorrowModal({
               <div className="p-3.5 bg-indigo-50/70 dark:bg-indigo-950/40 rounded-xl border border-indigo-100 dark:border-indigo-900 flex items-center justify-between">
                 <div>
                   <div className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
-                    สต็อกอุปกรณ์คงเหลือ: <span className="text-indigo-600 dark:text-indigo-400 font-bold">{selectedAsset.availableQuantity}</span> / {selectedAsset.totalQuantity} ชิ้น
+                    {tr("สต็อกอุปกรณ์คงเหลือ:")} <span className="text-indigo-600 dark:text-indigo-400 font-bold">{selectedAsset.availableQuantity}</span> / {selectedAsset.totalQuantity} {tr("ชิ้น")}
                   </div>
                   <div className="text-xs text-indigo-700 dark:text-indigo-300 mt-0.5">
-                    ระบุจำนวนที่ต้องการยืมในช่องด้านข้าง
+                    {tr("ระบุจำนวนที่ต้องการยืมในช่องด้านข้าง")}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">จำนวนยืม:</label>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">{tr("จำนวนยืม:")}</label>
                   <input
                     type="number"
                     min={1}
@@ -249,7 +251,7 @@ export default function BorrowModal({
             {/* Borrower Type Selection */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                ผู้ยืมอุปกรณ์ <span className="text-rose-500">*</span>
+                {tr("ผู้ยืมอุปกรณ์")} <span className="text-rose-500">*</span>
               </label>
               <div className="grid grid-cols-2 gap-2 mb-3">
                 <button
@@ -265,7 +267,7 @@ export default function BorrowModal({
                   }`}
                 >
                   <User className="w-4 h-4" />
-                  <span>เลือกผู้ใช้ในระบบ</span>
+                  <span>{tr("เลือกผู้ใช้ในระบบ")}</span>
                 </button>
                 <button
                   type="button"
@@ -281,7 +283,7 @@ export default function BorrowModal({
                   }`}
                 >
                   <Building className="w-4 h-4" />
-                  <span>กรอกผู้ยืมภายนอก</span>
+                  <span>{tr("กรอกผู้ยืมภายนอก")}</span>
                 </button>
               </div>
 
@@ -291,10 +293,10 @@ export default function BorrowModal({
                   onChange={(e) => handleUserSelect(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
                 >
-                  <option value="">-- เลือกผู้ใช้ในระบบ --</option>
+                  <option value="">{tr("-- เลือกผู้ใช้ในระบบ --")}</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {u.username} ({u.role})
+                      {u.username} ({tr(u.role)})
                     </option>
                   ))}
                 </select>
@@ -302,7 +304,7 @@ export default function BorrowModal({
                 <div>
                   <input
                     type="text"
-                    placeholder="ชื่อ-นามสกุล ผู้ยืม *"
+                    placeholder={tr("ชื่อ-นามสกุล ผู้ยืม *")}
                     value={borrowerName}
                     onChange={(e) => setBorrowerName(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -315,11 +317,11 @@ export default function BorrowModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    แผนก / หน่วยงานที่สังกัด (Department)
+                    {tr("แผนก / หน่วยงานที่สังกัด (Department)")}
                   </label>
                   <input
                     type="text"
-                    placeholder="เช่น แผนก IT, การเงิน, การตลาด"
+                    placeholder={tr("เช่น แผนก IT, การเงิน, การตลาด")}
                     value={borrowerDept}
                     onChange={(e) => setBorrowerDept(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -327,11 +329,11 @@ export default function BorrowModal({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    เบอร์โทรศัพท์ / ช่องทางติดต่อ
+                    {tr("เบอร์โทรศัพท์ / ช่องทางติดต่อ")}
                   </label>
                   <input
                     type="text"
-                    placeholder="เช่น 081-234-5678, เบอร์ภายใน 102"
+                    placeholder={tr("เช่น 081-234-5678, เบอร์ภายใน 102")}
                     value={borrowerContact}
                     onChange={(e) => setBorrowerContact(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -343,7 +345,7 @@ export default function BorrowModal({
             {/* Expected Return Date */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                กำหนดวันคืนอุปกรณ์ <span className="text-rose-500">*</span>
+                {tr("กำหนดวันคืนอุปกรณ์")} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <Calendar className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
@@ -356,7 +358,7 @@ export default function BorrowModal({
                 />
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                * ระบบกำหนดให้คืนภายในเวลา 23:59 น. (เวลาประเทศไทย) ของวันที่เลือก
+                {tr("* ระบบกำหนดให้คืนภายในเวลา 23:59 น. (เวลาประเทศไทย) ของวันที่เลือก")}
               </p>
             </div>
 
@@ -364,11 +366,11 @@ export default function BorrowModal({
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  วัตถุประสงค์การยืม
+                  {tr("วัตถุประสงค์การยืม")}
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น นำไปใช้งานจัดงานสัมมนา, ใช้งานนอกสถานที่"
+                  placeholder={tr("เช่น นำไปใช้งานจัดงานสัมมนา, ใช้งานนอกสถานที่")}
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -376,11 +378,11 @@ export default function BorrowModal({
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  หมายเหตุเพิ่มเติม
+                  {tr("หมายเหตุเพิ่มเติม")}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"
+                  placeholder={tr("ระบุรายละเอียดเพิ่มเติม (ถ้ามี)")}
                   value={borrowNotes}
                   onChange={(e) => setBorrowNotes(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 resize-none"
@@ -396,7 +398,7 @@ export default function BorrowModal({
                 disabled={loading}
                 className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl transition"
               >
-                ยกเลิก
+                {tr("ยกเลิก")}
               </button>
               <button
                 type="submit"
@@ -404,7 +406,7 @@ export default function BorrowModal({
                 className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{loading ? 'กำลังบันทึก...' : 'บันทึกการยืม'}</span>
+                <span>{loading ? tr("กำลังบันทึก...") : tr("บันทึกการยืม")}</span>
               </button>
             </div>
           </form>

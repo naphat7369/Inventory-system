@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState } from 'react';
 import { Wrench, X } from 'lucide-react';
 import { createRepairLog } from '@/app/actions';
 import { useRouter } from 'next/navigation';
 
 export function RepairActionModal({ assetId, status, existingActiveRepair }: { assetId: string, status: string, existingActiveRepair: boolean }) {
+  const tr = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -44,31 +46,31 @@ export function RepairActionModal({ assetId, status, existingActiveRepair }: { a
       <button 
         onClick={() => {
           if (existingActiveRepair) {
-            alert('This asset already has an active repair log. Cannot send to repair again.');
+            alert(tr('This asset already has an active repair log. Cannot send to repair again.'));
           } else {
             setIsOpen(true);
           }
         }}
         className="flex items-center gap-2 bg-[#E24A22] text-white px-4 py-2 rounded-sm font-medium hover:opacity-90 transition-opacity"
       >
-        <Wrench size={20} /> Send to Repair
+        <Wrench size={20} /> {tr("Send to Repair")}
       </button>
 
       {isOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-slate-900 rounded-sm shadow-xl w-full max-w-md overflow-hidden border border-[#D4D6CF] dark:border-slate-700">
             <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700 flex justify-between items-center">
-              <h2 className="font-bold text-lg text-slate-900 dark:text-slate-100">Send Asset to Repair</h2>
+              <h2 className="font-bold text-lg text-slate-900 dark:text-slate-100">{tr("Send Asset to Repair")}</h2>
               <button onClick={() => setIsOpen(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100">
                 <X size={20} />
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white dark:bg-slate-900">
-              {error && <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 rounded-sm text-sm">{error}</div>}
+              {error && <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 rounded-sm text-sm">{tr.message(error)}</div>}
               
               <div>
                 <label htmlFor="reason" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Reason for Repair <span className="text-[#E24A22]">*</span>
+                  {tr("Reason for Repair")} <span className="text-[#E24A22]">*</span>
                 </label>
                 <textarea 
                   id="reason" 
@@ -76,20 +78,20 @@ export function RepairActionModal({ assetId, status, existingActiveRepair }: { a
                   required
                   rows={3}
                   className="w-full border border-[#D4D6CF] dark:border-slate-700 rounded-sm p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 resize-none font-[family-name:var(--font-inter)]"
-                  placeholder="Describe the issue..."
+                  placeholder={tr("Describe the issue...")}
                 />
               </div>
 
               <div>
                 <label htmlFor="technician" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Technician / Vendor (Optional)
+                  {tr("Technician / Vendor (Optional)")}
                 </label>
                 <input 
                   type="text" 
                   id="technician" 
                   name="technician" 
                   className="w-full border border-[#D4D6CF] dark:border-slate-700 rounded-sm p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-[family-name:var(--font-inter)]"
-                  placeholder="e.g. IT Dept or FixIt Shop"
+                  placeholder={tr("e.g. IT Dept or FixIt Shop")}
                 />
               </div>
 
@@ -99,14 +101,14 @@ export function RepairActionModal({ assetId, status, existingActiveRepair }: { a
                   onClick={() => setIsOpen(false)}
                   className="px-4 py-2 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors border border-[#D4D6CF] dark:border-slate-700 bg-white dark:bg-slate-800"
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </button>
                 <button 
                   type="submit" 
                   disabled={isSubmitting}
                   className="px-4 py-2 bg-[#E24A22] text-white font-medium rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Sending...' : 'Confirm Sending'}
+                  {isSubmitting ? tr("Sending...") : tr("Confirm Sending")}
                 </button>
               </div>
             </form>

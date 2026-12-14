@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
@@ -11,6 +12,7 @@ interface PaginationProps {
 }
 
 export function Pagination({ currentPage, totalPages, totalItems, pageSize }: PaginationProps) {
+  const tr = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -37,47 +39,47 @@ export function Pagination({ currentPage, totalPages, totalItems, pageSize }: Pa
           disabled={currentPage <= 1}
           className="relative inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          First
+          {tr("First")}
         </button>
         <button
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           className="relative inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          Prev
+          {tr("Prev")}
         </button>
         <button
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           className="relative inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          Next
+          {tr("Next")}
         </button>
         <button
           onClick={() => handlePageChange(totalPages)}
           disabled={currentPage >= totalPages}
           className="relative inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          Last
+          {tr("Last")}
         </button>
       </div>
       
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between w-full">
         <div>
           <p className="text-sm text-gray-700">
-            Showing <span className="font-medium">{startItem}</span> to <span className="font-medium">{endItem}</span> of{' '}
-            <span className="font-medium">{totalItems}</span> results
+            {tr("Showing")} <span className="font-medium">{startItem}</span> {tr("to")} <span className="font-medium">{endItem}</span> {tr("of")}{' '}
+            <span className="font-medium">{totalItems}</span> {tr("results")}
           </p>
         </div>
         <div>
-          <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+          <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label={tr("Pagination")}>
             <button
               onClick={() => handlePageChange(1)}
               disabled={currentPage <= 1}
               className="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="First Page"
+              title={tr("First Page")}
             >
-              <span className="sr-only">First</span>
+              <span className="sr-only">{tr("First")}</span>
               <ChevronsLeft className="h-5 w-5" aria-hidden="true" />
             </button>
 
@@ -85,23 +87,23 @@ export function Pagination({ currentPage, totalPages, totalItems, pageSize }: Pa
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage <= 1}
               className="relative inline-flex items-center px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Previous Page"
+              title={tr("Previous Page")}
             >
-              <span className="sr-only">Previous</span>
+              <span className="sr-only">{tr("Previous")}</span>
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             
             <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">
-              Page {currentPage} of {totalPages}
+              {tr("Page")} {currentPage} {tr("of")} {totalPages}
             </span>
 
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage >= totalPages}
               className="relative inline-flex items-center px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Next Page"
+              title={tr("Next Page")}
             >
-              <span className="sr-only">Next</span>
+              <span className="sr-only">{tr("Next")}</span>
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
 
@@ -109,9 +111,9 @@ export function Pagination({ currentPage, totalPages, totalItems, pageSize }: Pa
               onClick={() => handlePageChange(totalPages)}
               disabled={currentPage >= totalPages}
               className="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Last Page"
+              title={tr("Last Page")}
             >
-              <span className="sr-only">Last</span>
+              <span className="sr-only">{tr("Last")}</span>
               <ChevronsRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </nav>

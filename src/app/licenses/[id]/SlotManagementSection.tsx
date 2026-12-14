@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserPlus, CheckCircle2, AlertCircle, History, Users } from 'lucide-react';
@@ -23,6 +24,7 @@ export function SlotManagementSection({
   initialAssignments,
   isAdmin,
 }: SlotManagementSectionProps) {
+  const tr = useTranslation();
   const router = useRouter();
   const [filter, setFilter] = useState<'active' | 'history' | 'all'>('active');
   const [isAssignOpen, setIsAssignOpen] = useState(false);
@@ -58,10 +60,10 @@ export function SlotManagementSection({
           <div>
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <Users size={22} className="text-blue-600 dark:text-blue-400" />
-              Slot Management
+              {tr("Slot Management")}
             </h2>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-0.5">
-              Assign available slots to team members with hybrid user & device linking
+              {tr("Assign available slots to team members with hybrid user & device linking")}
             </p>
           </div>
 
@@ -74,7 +76,7 @@ export function SlotManagementSection({
                 <span className="text-gray-400 text-lg font-normal">/ {totalSlots}</span>
               </div>
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                {isFull ? 'All Slots Used' : `${availableSlots} Available Seats`}
+                {isFull ? tr("All Slots Used") : `${availableSlots} Available Seats`}
               </p>
             </div>
           </div>
@@ -110,7 +112,7 @@ export function SlotManagementSection({
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
             }`}
           >
-            <span>Active</span>
+            <span>{tr("Active")}</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
               {activeAssignments.length}
             </span>
@@ -126,7 +128,7 @@ export function SlotManagementSection({
             }`}
           >
             <History size={12} />
-            <span>History</span>
+            <span>{tr("History")}</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300">
               {historyAssignments.length}
             </span>
@@ -141,7 +143,7 @@ export function SlotManagementSection({
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
             }`}
           >
-            <span>All</span>
+            <span>{tr("All")}</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300">
               {initialAssignments.length}
             </span>
@@ -164,10 +166,10 @@ export function SlotManagementSection({
                   ? 'bg-gray-400 cursor-not-allowed opacity-60'
                   : 'bg-blue-600 hover:bg-blue-700'
               }`}
-              title={isFull ? 'No available slots remaining' : 'Assign a new slot'}
+              title={isFull ? tr("No available slots remaining") : tr("Assign a new slot")}
             >
               <UserPlus size={15} />
-              <span>Assign Slot</span>
+              <span>{tr("Assign Slot")}</span>
             </button>
           )}
         </div>

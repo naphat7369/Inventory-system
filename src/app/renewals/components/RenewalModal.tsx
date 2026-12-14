@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect } from 'react';
 import { X, Upload, Trash2, FileText, AlertTriangle, Loader2, Sparkles } from 'lucide-react';
 import { createRenewalContract, updateRenewalContract } from '@/app/actions';
@@ -28,6 +29,7 @@ const CATEGORY_OPTIONS = [
 const FILE_CATEGORIES = ['สัญญาฉบับจริง', 'ใบเสนอราคา', 'ใบเสร็จ / ใบกำกับภาษี', 'เอกสารต่ออายุ', 'เอกสารประกอบอื่นๆ'];
 
 export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: RenewalModalProps) {
+  const tr = useTranslation();
   const [contractNo, setContractNo] = useState('');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Service');
@@ -180,7 +182,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-bold text-lg">
             <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <span>{initialData ? 'แก้ไขรายการสัญญาต่ออายุ' : 'เพิ่มรายการสัญญาต่ออายุใหม่'}</span>
+            <span>{initialData ? tr("แก้ไขรายการสัญญาต่ออายุ") : tr("เพิ่มรายการสัญญาต่ออายุใหม่")}</span>
           </div>
           <button
             type="button"
@@ -196,34 +198,34 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
           {errorMsg && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{errorMsg}</span>
+              <span>{tr.message(errorMsg)}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                ชื่อสัญญา / เอกสารต่ออายุ <span className="text-rose-500">*</span>
+                {tr("ชื่อสัญญา / เอกสารต่ออายุ")} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="เช่น MA Server Dell R740, โดเมน company.com"
+                placeholder={tr("เช่น MA Server Dell R740, โดเมน company.com")}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                เลขที่สัญญา / เลขที่อ้างอิง
+                {tr("เลขที่สัญญา / เลขที่อ้างอิง")}
               </label>
               <input
                 type="text"
                 value={contractNo}
                 onChange={(e) => setContractNo(e.target.value)}
-                placeholder="เช่น CT-2026-0091"
+                placeholder={tr("เช่น CT-2026-0091")}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 dark:text-slate-100 font-mono"
               />
             </div>
@@ -231,7 +233,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ประเภทสัญญา</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("ประเภทสัญญา")}</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -239,7 +241,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
               >
                 {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {tr(opt.label)}
                   </option>
                 ))}
               </select>
@@ -247,13 +249,13 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                ผู้ให้บริการ / คู่สัญญา (Vendor)
+                {tr("ผู้ให้บริการ / คู่สัญญา (Vendor)")}
               </label>
               <input
                 type="text"
                 value={vendor}
                 onChange={(e) => setVendor(e.target.value)}
-                placeholder="เช่น บริษัท เอไอเอส จำกัด, GoDaddy"
+                placeholder={tr("เช่น บริษัท เอไอเอส จำกัด, GoDaddy")}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
               />
             </div>
@@ -261,7 +263,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">วันที่เริ่มสัญญา</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("วันที่เริ่มสัญญา")}</label>
               <input
                 type="date"
                 value={startDate}
@@ -272,7 +274,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                วันที่หมดอายุ <span className="text-rose-500">*</span>
+                {tr("วันที่หมดอายุ")} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
@@ -284,7 +286,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">แจ้งเตือนล่วงหน้า (วัน)</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("แจ้งเตือนล่วงหน้า (วัน)")}</label>
               <input
                 type="number"
                 min="1"
@@ -298,7 +300,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">มูลค่า / ค่าต่ออายุ (บาท)</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("มูลค่า / ค่าต่ออายุ (บาท)")}</label>
               <input
                 type="number"
                 step="0.01"
@@ -310,12 +312,12 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">หมายเหตุเพิ่มเติม</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("หมายเหตุเพิ่มเติม")}</label>
               <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="รายละเอียดเงื่อนไขเพิ่มเติม"
+                placeholder={tr("รายละเอียดเงื่อนไขเพิ่มเติม")}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
               />
             </div>
@@ -324,7 +326,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
           {/* Multi-File Upload Section */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-              แนบไฟล์เอกสาร (PDF, JPG, PNG ขนาดไม่เกิน 10MB)
+              {tr("แนบไฟล์เอกสาร (PDF, JPG, PNG ขนาดไม่เกิน 10MB)")}
             </label>
             <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 rounded-xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/50 transition">
               <input
@@ -338,9 +340,9 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
               <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center justify-center gap-1">
                 <Upload className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                 <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
-                  คลิกเพื่อเลือกไฟล์แนบหลายไฟล์
+                  {tr("คลิกเพื่อเลือกไฟล์แนบหลายไฟล์")}
                 </span>
-                <span className="text-[11px] text-slate-400">รองรับ PDF, JPG, PNG</span>
+                <span className="text-[11px] text-slate-400">{tr("รองรับ PDF, JPG, PNG")}</span>
               </label>
             </div>
 
@@ -366,7 +368,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
                       >
                         {FILE_CATEGORIES.map((cat) => (
                           <option key={cat} value={cat}>
-                            {cat}
+                            {tr(cat)}
                           </option>
                         ))}
                       </select>
@@ -393,7 +395,7 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
@@ -403,10 +405,10 @@ export function RenewalModal({ isOpen, onClose, onSuccess, initialData }: Renewa
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  กำลังบันทึก...
+                  {tr("กำลังบันทึก...")}
                 </>
               ) : (
-                'บันทึกข้อมูล'
+                tr("บันทึกข้อมูล")
               )}
             </button>
           </div>

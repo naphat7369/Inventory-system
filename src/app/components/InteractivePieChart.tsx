@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { useDrilldownFilter } from '../hooks/useDrilldownFilter';
@@ -21,6 +22,7 @@ export function InteractivePieChart({
   paramKey: string,
   title: string
 }) {
+  const tr = useTranslation();
   const { activeValues, toggle, clear, isPending } = useDrilldownFilter(paramKey);
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -54,7 +56,7 @@ export function InteractivePieChart({
             onClick={clear}
             className="flex items-center gap-1 text-[0.65rem] uppercase tracking-wider text-accent-primary hover:bg-accent-primary/10 px-2 py-1 rounded transition-colors"
           >
-            <FilterX size={12} /> Clear Filter
+            <FilterX size={12} /> {tr("Clear Filter")}
           </button>
         )}
       </div>
@@ -117,7 +119,7 @@ export function InteractivePieChart({
         </div>
       ) : (
         <div className="flex-1 min-h-[250px] flex items-center justify-center text-text/50 font-mono text-sm border border-dashed border-border">
-          [ No data to display ]
+          {tr("[ No data to display ]")}
         </div>
       )}
     </div>

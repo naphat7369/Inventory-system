@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { notFound, redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
@@ -27,17 +28,18 @@ function readStoredSignatureSnapshot(value: string | null): StoredSignatureSnaps
   }
 }
 
-function formatBangkokShort(value: Date) {
-  const date = new Intl.DateTimeFormat('th-TH', {
-    day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok',
-  }).format(value);
-  const time = new Intl.DateTimeFormat('th-TH', {
-    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok',
-  }).format(value);
-  return `${date} · ${time} น.`;
-}
-
 export default async function MemoDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTranslation();
+  function formatBangkokShort(value: Date) {
+    const date = new Intl.DateTimeFormat(tr.locale, {
+      day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok',
+    }).format(value);
+    const time = new Intl.DateTimeFormat(tr.locale, {
+      hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok',
+    }).format(value);
+    return `${date} · ${time}${tr.language === "th" ? " น." : ""}`;
+  }
+
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -185,7 +187,7 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
         <div className="mb-4 print:hidden flex justify-between items-center">
           <MemoBackButton fallbackHref={backFallbackHref} />
           <div className="text-xs text-slate-500 font-medium">
-            สถานะ: <span className="font-bold text-slate-800 dark:text-slate-200">{memo.status}</span>
+            {tr("สถานะ:")} <span className="font-bold text-slate-800 dark:text-slate-200">{tr(memo.status)}</span>
           </div>
         </div>
 
@@ -225,15 +227,15 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
 
         {workflowComments.length > 0 && (
           <section className="mb-6 rounded-2xl border border-violet-200 bg-white p-5 print:hidden dark:border-violet-900 dark:bg-slate-900">
-            <h2 className="font-bold">ความคิดเห็นและเหตุผลในสายอนุมัติ</h2>
+            <h2 className="font-bold">{tr("ความคิดเห็นและเหตุผลในสายอนุมัติ")}</h2>
             <ol className="mt-3 space-y-3">
               {workflowComments.map((comment) => (
                 <li key={comment.id} className="rounded-xl bg-violet-50 p-3 dark:bg-violet-950/30">
                   <div className="text-sm font-semibold">
-                    {comment.actedByNameSnapshot ?? comment.approverNameSnapshot} · {comment.status === 'REVISION_REQUESTED' ? 'ส่งกลับแก้ไข' : comment.stepType === 'REVIEWER' ? 'ตรวจผ่าน' : 'อนุมัติ'}
+                    {comment.actedByNameSnapshot ?? comment.approverNameSnapshot} · {comment.status === 'REVISION_REQUESTED' ? tr("ส่งกลับแก้ไข") : comment.stepType === 'REVIEWER' ? tr("ตรวจผ่าน") : tr("อนุมัติ")}
                   </div>
                   <div className="text-xs text-slate-500">
-                    รอบที่ {comment.round.roundNumber}{comment.actedAt && ` · ${formatBangkokShort(comment.actedAt)}`}
+                    {tr("รอบที่")} {comment.round.roundNumber}{comment.actedAt && ` · ${formatBangkokShort(comment.actedAt)}`}
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm">{comment.decisionReason}</p>
                 </li>
@@ -244,8 +246,8 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
 
         {latestRound && (
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print:hidden dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold">Approval Timeline</h2><p className="text-xs text-slate-500">รอบที่ {latestRound.roundNumber} · Snapshot ผู้อนุมัติของเอกสารฉบับนี้</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{latestRound.status}</span></div>
-            <div className="mt-5 space-y-3">{latestRound.steps.map((step, index) => <div key={step.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-3"><div className={`grid h-9 w-9 place-items-center rounded-full ${step.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : step.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : step.status === 'REVISION_REQUESTED' ? 'bg-violet-100 text-violet-700' : step.status === 'SKIPPED_SELF' ? 'bg-slate-100 text-slate-500' : 'bg-blue-50 text-blue-500'}`}>{step.status === 'APPROVED' ? <CheckCircle2 className="h-4 w-4"/> : step.status === 'PENDING' ? <Clock3 className="h-4 w-4"/> : step.status === 'REVISION_REQUESTED' ? <RotateCcw className="h-4 w-4"/> : step.status === 'SKIPPED_SELF' ? <SkipForward className="h-4 w-4"/> : <CircleDashed className="h-4 w-4"/>}</div><div className="pb-3"><div className="font-bold">{index + 1}. {step.approverNameSnapshot}</div><div className="text-xs text-slate-500">{step.approverPositionSnapshot ?? 'ไม่ระบุตำแหน่ง'} · {step.stepType === 'REVIEWER' ? 'ผู้ตรวจสอบ (ไม่ลงลายเซ็น)' : 'ผู้อนุมัติ'} · {step.source}</div>{step.actedAt && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-slate-400"><Clock3 className="h-3 w-3"/><span>{formatBangkokShort(step.actedAt)}</span></div>}</div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{step.status}</span></div>)}</div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold">{tr("Approval Timeline")}</h2><p className="text-xs text-slate-500">{tr("รอบที่")} {latestRound.roundNumber} {tr("· Snapshot ผู้อนุมัติของเอกสารฉบับนี้")}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{tr(latestRound.status)}</span></div>
+            <div className="mt-5 space-y-3">{latestRound.steps.map((step, index) => <div key={step.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-3"><div className={`grid h-9 w-9 place-items-center rounded-full ${step.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : step.status === 'PENDING' ? 'bg-amber-100 text-amber-700' : step.status === 'REVISION_REQUESTED' ? 'bg-violet-100 text-violet-700' : step.status === 'SKIPPED_SELF' ? 'bg-slate-100 text-slate-500' : 'bg-blue-50 text-blue-500'}`}>{step.status === 'APPROVED' ? <CheckCircle2 className="h-4 w-4"/> : step.status === 'PENDING' ? <Clock3 className="h-4 w-4"/> : step.status === 'REVISION_REQUESTED' ? <RotateCcw className="h-4 w-4"/> : step.status === 'SKIPPED_SELF' ? <SkipForward className="h-4 w-4"/> : <CircleDashed className="h-4 w-4"/>}</div><div className="pb-3"><div className="font-bold">{index + 1}. {step.approverNameSnapshot}</div><div className="text-xs text-slate-500">{step.approverPositionSnapshot ?? tr("ไม่ระบุตำแหน่ง")} · {step.stepType === 'REVIEWER' ? tr("ผู้ตรวจสอบ (ไม่ลงลายเซ็น)") : tr("ผู้อนุมัติ")} · {step.source}</div>{step.actedAt && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-slate-400"><Clock3 className="h-3 w-3"/><span>{formatBangkokShort(step.actedAt)}</span></div>}</div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{tr(step.status)}</span></div>)}</div>
           </section>
         )}
 
@@ -259,10 +261,10 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
                 : 'bg-rose-50 text-rose-900 border border-rose-300'
           }`}>
             {memo.status === 'DRAFT' && (memo.memoTypeId
-              ? 'นี่คือเอกสารแบบร่าง — ตรวจสอบความถูกต้องและส่งเข้าสู่ระบบอนุมัติเมื่อพร้อม'
-              : 'นี่คือเอกสารแบบร่าง — กำหนดผู้อนุมัติเองใน Signatures แล้วส่งเข้าสู่ระบบอนุมัติเมื่อพร้อม')}
-            {memo.status === 'REVISION_REQUESTED' && 'ผู้อนุมัติส่งเอกสารกลับให้แก้ไข กรุณาตรวจเหตุผลใน Approval Timeline แล้วส่งอนุมัติใหม่'}
-            {memo.status === 'CANCELLED' && 'เอกสารนี้ถูกยกเลิกแล้ว'}
+              ? tr("นี่คือเอกสารแบบร่าง — ตรวจสอบความถูกต้องและส่งเข้าสู่ระบบอนุมัติเมื่อพร้อม")
+              : tr("นี่คือเอกสารแบบร่าง — กำหนดผู้อนุมัติเองใน Signatures แล้วส่งเข้าสู่ระบบอนุมัติเมื่อพร้อม"))}
+            {memo.status === 'REVISION_REQUESTED' && tr("ผู้อนุมัติส่งเอกสารกลับให้แก้ไข กรุณาตรวจเหตุผลใน Approval Timeline แล้วส่งอนุมัติใหม่")}
+            {memo.status === 'CANCELLED' && tr("เอกสารนี้ถูกยกเลิกแล้ว")}
           </div>
         )}
 

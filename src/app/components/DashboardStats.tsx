@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { Package, MapPin, Tag, Wrench } from 'lucide-react';
 import React from 'react';
@@ -14,6 +15,7 @@ const getStats = React.cache(async () => {
 });
 
 export async function DashboardStats() {
+  const tr = await getTranslation();
   const { totalAssets, totalCategories, availableAssets, assetsInRepair } = await getStats();
 
   const stats = [
@@ -31,7 +33,7 @@ export async function DashboardStats() {
           return (
             <div key={stat.name} className={`bg-bg p-6 flex flex-col justify-between ${i !== 0 ? 'border-t md:border-t-0 md:border-l border-border' : ''}`}>
               <div className="flex justify-between items-start mb-6">
-                <p className="font-display uppercase tracking-widest text-[0.7rem] text-text/70">{stat.name}</p>
+                <p className="font-display uppercase tracking-widest text-[0.7rem] text-text/70">{tr(stat.name)}</p>
                 <div className="text-accent-primary">
                   <Icon size={20} strokeWidth={1.5} />
                 </div>
@@ -47,9 +49,9 @@ export async function DashboardStats() {
       
       <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm relative">
         <div className="absolute top-0 left-0 w-full h-1 bg-accent-secondary"></div>
-        <h2 className="font-display uppercase tracking-widest text-[0.8rem] mb-6 text-text">Recent Activity</h2>
+        <h2 className="font-display uppercase tracking-widest text-[0.8rem] mb-6 text-text">{tr("Recent Activity")}</h2>
         <div className="font-mono text-sm text-text/50 flex justify-center items-center h-48 border border-dashed border-border">
-          [ No recent activity registered ]
+          {tr("[ No recent activity registered ]")}
         </div>
       </div>
     </>

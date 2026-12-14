@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import { Package, Pencil, Unlink, Key, ChevronLeft } from 'lucide-react';
@@ -16,6 +17,7 @@ function maskProductKey(key: string | null): string {
 }
 
 export default async function AssetDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTranslation();
   const { id } = await params;
   const asset = await prisma.asset.findUnique({
     where: { id },
@@ -64,7 +66,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <Link href="/assets" className="flex items-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6 font-medium">
-        <ChevronLeft size={20} /> Back to Assets
+        <ChevronLeft size={20} /> {tr("Back to Assets")}
       </Link>
       
       <div className="flex justify-between items-start mb-8">
@@ -72,7 +74,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <Package className="text-blue-600" /> {asset.name}
           </h1>
-          <p className="text-gray-500 dark:text-gray-400">ID: {asset.assetId} &bull; Category: {asset.category.name}</p>
+          <p className="text-gray-500 dark:text-gray-400">{tr("ID:")} {asset.assetId} {tr("• Category:")} {asset.category.name}</p>
         </div>
         {session?.role === 'ADMIN' && (
           <div className="flex gap-4">
@@ -81,14 +83,14 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
               href={`/assets/${asset.id}/edit`} 
               className="flex items-center gap-2 bg-[#1C1C1A] dark:bg-slate-800 text-white px-4 py-2 rounded-sm font-medium hover:bg-gray-800 dark:hover:bg-slate-700 transition-colors"
             >
-              <Pencil size={20} /> Edit Asset
+              <Pencil size={20} /> {tr("Edit Asset")}
             </Link>
             <form action={deleteAsset.bind(null, asset.id)}>
               <button 
                 type="submit" 
                 className="flex items-center gap-2 bg-white dark:bg-slate-900 text-red-600 px-4 py-2 rounded-sm font-medium hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors border border-red-200 dark:border-red-900/50 dark:text-red-400"
               >
-                Delete Asset
+                {tr("Delete Asset")}
               </button>
             </form>
           </div>
@@ -99,40 +101,40 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
         <div className="lg:col-span-2 space-y-8">
           <div className="bg-white dark:bg-slate-900 rounded-sm shadow-sm border border-[#D4D6CF] dark:border-slate-700 overflow-hidden">
             <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700">
-              <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">General Information</h3>
+              <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">{tr("General Information")}</h3>
             </div>
             <div className="p-6 grid grid-cols-2 gap-6">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Property</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Property")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.property?.name || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Department</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Department")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.department || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Owner Inventory</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Owner Inventory")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.owner || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Location</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Location")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.location || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">IP Address</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("IP Address")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.ipAddress || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">OS</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("OS")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.os || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Added On</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Added On")}</p>
                 <p className="font-medium text-[#1C1C1A] dark:text-slate-200 font-[family-name:var(--font-jetbrains)]">{new Date(asset.createdAt).toLocaleDateString()}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Status</p>
-                <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{asset.status}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{tr("Status")}</p>
+                <p className="font-medium text-[#1C1C1A] dark:text-slate-200">{tr(asset.status)}</p>
               </div>
             </div>
           </div>
@@ -140,7 +142,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
           {asset.category.customFields.length > 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-sm shadow-sm border border-[#D4D6CF] dark:border-slate-700 overflow-hidden">
               <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700">
-                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">Custom Fields</h3>
+                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">{tr("Custom Fields")}</h3>
               </div>
               <div className="p-6 grid grid-cols-2 gap-6">
                 {asset.category.customFields.map((field) => (
@@ -156,18 +158,18 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
           {asset.repairLogs.length > 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-sm shadow-sm border border-[#D4D6CF] dark:border-slate-700 overflow-hidden mt-8">
               <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700">
-                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">Repair History</h3>
+                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">{tr("Repair History")}</h3>
               </div>
               <div className="p-0 overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="bg-[#F8F9F5] dark:bg-slate-800 border-b border-[#D4D6CF] dark:border-slate-700">
                     <tr>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">Status</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">Reason</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">Sent Date</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">Completed Date</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">Cost</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm min-w-[200px]">Resolution</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">{tr("Status")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">{tr("Reason")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">{tr("Sent Date")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">{tr("Completed Date")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm whitespace-nowrap">{tr("Cost")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm min-w-[200px]">{tr("Resolution")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -179,7 +181,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                             log.status === 'IN_PROGRESS' ? 'bg-[#E24A22]/10 text-[#E24A22]' :
                             'bg-yellow-100 text-yellow-800'
                           }`}>
-                            {log.status.replace(/_/g, ' ')}
+                            {tr(log.status)}
                           </span>
                         </td>
                         <td className="p-4 text-sm text-[#1C1C1A] dark:text-slate-200">{log.reason}</td>
@@ -200,7 +202,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
           {asset.parent && (
             <div className="bg-white dark:bg-slate-900 rounded-sm shadow-sm border border-[#D4D6CF] dark:border-slate-700 overflow-hidden">
               <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700">
-                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">Connected To (Parent Asset)</h3>
+                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">{tr("Connected To (Parent Asset)")}</h3>
               </div>
               <div className="p-6">
                 <div className="flex items-center justify-between border border-[#D4D6CF] dark:border-slate-700 p-4 rounded-sm">
@@ -212,7 +214,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                   {session?.role === 'ADMIN' && (
                     <form action={unlinkAsset.bind(null, asset.id)}>
                       <button type="submit" className="text-sm text-[#E24A22] font-medium hover:underline px-3 py-1 bg-white dark:bg-slate-900 rounded-sm transition-colors border border-[#E24A22]">
-                        Unlink
+                        {tr("Unlink")}
                       </button>
                     </form>
                   )}
@@ -224,15 +226,15 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
           {asset.children.length > 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-sm shadow-sm border border-[#D4D6CF] dark:border-slate-700 overflow-hidden">
               <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700">
-                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">Linked Accessories</h3>
+                <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100">{tr("Linked Accessories")}</h3>
               </div>
               <div className="p-0">
                 <table className="w-full text-left">
                   <thead className="bg-[#F8F9F5] dark:bg-slate-800 border-b border-[#D4D6CF] dark:border-slate-700">
                     <tr>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm">Asset ID</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm">Name</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm w-24">Action</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm">{tr("Asset ID")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm">{tr("Name")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-sm w-24">{tr("Action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -246,7 +248,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                           {session?.role === 'ADMIN' && (
                             <form action={unlinkAsset.bind(null, child.id)}>
                               <button type="submit" className="flex items-center gap-1 text-sm text-[#E24A22] bg-white dark:bg-slate-900 px-3 py-1 rounded-sm transition-colors border border-[#E24A22]">
-                                <Unlink size={14} /> Unlink
+                                <Unlink size={14} /> {tr("Unlink")}
                               </button>
                             </form>
                           )}
@@ -264,27 +266,27 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
             <div className="bg-[#F8F9F5] dark:bg-slate-800 p-4 border-b border-[#D4D6CF] dark:border-slate-700 flex justify-between items-center">
               <h3 className="font-bold text-[#1C1C1A] dark:text-slate-100 flex items-center gap-2">
                 <Key size={18} className="text-blue-600 dark:text-blue-400" />
-                Software & Licenses
+                {tr("Software & Licenses")}
               </h3>
               <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                {asset.licenseAssignments.filter((a) => a.isActive).length} active
+                {asset.licenseAssignments.filter((a) => a.isActive).length} {tr("active")}
               </span>
             </div>
 
             {asset.licenseAssignments.length === 0 ? (
               <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
-                No software or licenses are currently assigned to this asset.
+                {tr("No software or licenses are currently assigned to this asset.")}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-[#F8F9F5] dark:bg-slate-800 border-b border-[#D4D6CF] dark:border-slate-700 text-xs">
                     <tr>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">License</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">User</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">Product Key</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">Assigned</th>
-                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-center">Status</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">{tr("License")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">{tr("User")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">{tr("Product Key")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200">{tr("Assigned")}</th>
+                      <th className="p-4 font-semibold text-[#1C1C1A] dark:text-slate-200 text-center">{tr("Status")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -299,13 +301,13 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                           <Link
                             href={`/licenses/${assignment.license.id}`}
                             className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
-                            title="View License details"
+                            title={tr("View License details")}
                           >
                             {assignment.license.name}
                           </Link>
                           {assignment.license.expirationDate && (
                             <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                              Exp: {new Date(assignment.license.expirationDate).toLocaleDateString('th-TH')}
+                              {tr("Exp:")} {new Date(assignment.license.expirationDate).toLocaleDateString(tr.locale)}
                             </div>
                           )}
                         </td>
@@ -324,7 +326,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                         </td>
                         <td className="p-4 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
                           {assignment.assignedDate
-                            ? new Date(assignment.assignedDate).toLocaleDateString('th-TH')
+                            ? new Date(assignment.assignedDate).toLocaleDateString(tr.locale)
                             : '-'}
                         </td>
                         <td className="p-4 text-center whitespace-nowrap">
@@ -335,7 +337,7 @@ export default async function AssetDetailsPage({ params }: { params: Promise<{ i
                                 : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400'
                             }`}
                           >
-                            {assignment.isActive ? 'Active' : 'Archived'}
+                            {assignment.isActive ? tr("Active") : tr("Archived")}
                           </span>
                         </td>
                       </tr>

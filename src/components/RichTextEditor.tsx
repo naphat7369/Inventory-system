@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import React, { useRef, useEffect, useState } from 'react';
 import { Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
 
@@ -10,6 +11,7 @@ interface RichTextEditorProps {
 }
 
 export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProps) {
+  const tr = useTranslation();
   const editorRef = useRef<HTMLDivElement>(null);
   const [initialMarkup] = useState(() => ({ __html: value }));
 
@@ -35,14 +37,14 @@ export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProp
 
   const insertTable = () => {
     if (disabled) return;
-    const rowsInput = window.prompt('จำนวนแถว (1–50)', '3');
+    const rowsInput = window.prompt(tr("จำนวนแถว (1–50)"), '3');
     if (rowsInput === null) return;
-    const columnsInput = window.prompt('จำนวนคอลัมน์ (1–12)', '3');
+    const columnsInput = window.prompt(tr("จำนวนคอลัมน์ (1–12)"), '3');
     if (columnsInput === null) return;
     const rows = Number(rowsInput);
     const columns = Number(columnsInput);
     if (!Number.isInteger(rows) || rows < 1 || rows > 50 || !Number.isInteger(columns) || columns < 1 || columns > 12) {
-      window.alert('กรุณาระบุจำนวนแถว 1–50 และจำนวนคอลัมน์ 1–12');
+      window.alert(tr("กรุณาระบุจำนวนแถว 1–50 และจำนวนคอลัมน์ 1–12"));
       return;
     }
     editorRef.current?.focus();
@@ -53,34 +55,34 @@ export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProp
   return (
     <div className={`border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden ${disabled ? 'opacity-70 pointer-events-none' : ''}`}>
       <div className="bg-gray-50 dark:bg-slate-800 border-b border-gray-300 dark:border-slate-600 p-2 flex flex-wrap gap-1">
-        <button type="button" disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={insertTable} className="px-2 py-1 hover:bg-gray-200 dark:hover:bg-slate-700 rounded" title="เพิ่มตาราง">เพิ่มตาราง</button>
-        <button type="button" onClick={() => execCommand('bold')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Bold">
+        <button type="button" disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={insertTable} className="px-2 py-1 hover:bg-gray-200 dark:hover:bg-slate-700 rounded" title={tr("เพิ่มตาราง")}>{tr("เพิ่มตาราง")}</button>
+        <button type="button" onClick={() => execCommand('bold')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Bold")}>
           <Bold size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('italic')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Italic">
+        <button type="button" onClick={() => execCommand('italic')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Italic")}>
           <Italic size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('underline')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Underline">
+        <button type="button" onClick={() => execCommand('underline')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Underline")}>
           <Underline size={16} />
         </button>
         <div className="w-px h-6 bg-gray-300 dark:bg-slate-600 mx-1 self-center"></div>
-        <button type="button" onClick={() => execCommand('insertUnorderedList')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Bullet List">
+        <button type="button" onClick={() => execCommand('insertUnorderedList')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Bullet List")}>
           <List size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('insertOrderedList')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Numbered List">
+        <button type="button" onClick={() => execCommand('insertOrderedList')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Numbered List")}>
           <ListOrdered size={16} />
         </button>
         <div className="w-px h-6 bg-gray-300 dark:bg-slate-600 mx-1 self-center"></div>
-        <button type="button" onClick={() => execCommand('justifyLeft')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Align Left">
+        <button type="button" onClick={() => execCommand('justifyLeft')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Align Left")}>
           <AlignLeft size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('justifyCenter')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Align Center">
+        <button type="button" onClick={() => execCommand('justifyCenter')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Align Center")}>
           <AlignCenter size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('justifyRight')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Align Right">
+        <button type="button" onClick={() => execCommand('justifyRight')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Align Right")}>
           <AlignRight size={16} />
         </button>
-        <button type="button" onClick={() => execCommand('justifyFull')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title="Justify">
+        <button type="button" onClick={() => execCommand('justifyFull')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Justify")}>
           <AlignJustify size={16} />
         </button>
       </div>

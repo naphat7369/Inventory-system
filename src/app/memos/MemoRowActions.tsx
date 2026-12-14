@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -37,6 +38,7 @@ export function MemoRowActions({
   officialPdfReady,
   emailSendCount = 0,
 }: MemoRowActionsProps) {
+  const tr = useTranslation();
   const router = useRouter();
   const [pdfOpen, setPdfOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -73,7 +75,7 @@ export function MemoRowActions({
       if (!response.ok) throw new Error(body.error || 'ไม่สามารถสร้าง Official PDF ได้');
       router.refresh();
     } catch (requestError) {
-      window.alert(requestError instanceof Error ? requestError.message : 'ไม่สามารถสร้าง Official PDF ได้');
+      window.alert(tr.message(requestError instanceof Error ? requestError.message : 'ไม่สามารถสร้าง Official PDF ได้'));
     } finally {
       setRequestingPdf(false);
     }
@@ -81,25 +83,25 @@ export function MemoRowActions({
 
   return (
     <>
-      <div className="flex items-center gap-0.5" role="group" aria-label={`การจัดการ Memo ${documentNo || subject}`}>
-        <Link href={`/memos/${memoId}`} className={actionClass} title="พรีวิว Memo" aria-label="พรีวิว Memo">
+      <div className="flex items-center gap-0.5" role="group" aria-label={tr("การจัดการ Memo {0}", documentNo || subject)}>
+        <Link href={`/memos/${memoId}`} className={actionClass} title={tr("พรีวิว Memo")} aria-label={tr("พรีวิว Memo")}>
           <Pencil size={17} strokeWidth={1.9} />
         </Link>
 
         {officialPdfReady ? (
-          <button type="button" onClick={() => setPdfOpen(true)} className={actionClass} title="Preview Official PDF" aria-label="Preview Official PDF">
+          <button type="button" onClick={() => setPdfOpen(true)} className={actionClass} title={tr("Preview Official PDF")} aria-label={tr("Preview Official PDF")}>
             <Eye size={18} strokeWidth={1.9} />
           </button>
         ) : canRequestPdf && !['PENDING', 'GENERATING'].includes(pdfStatus) ? (
-          <button type="button" onClick={() => void requestPdf()} disabled={requestingPdf} className={actionClass} title="สร้าง Official PDF เพื่อพรีวิว" aria-label="สร้าง Official PDF เพื่อพรีวิว">
+          <button type="button" onClick={() => void requestPdf()} disabled={requestingPdf} className={actionClass} title={tr("สร้าง Official PDF เพื่อพรีวิว")} aria-label={tr("สร้าง Official PDF เพื่อพรีวิว")}>
             {requestingPdf ? <Loader2 size={17} className="animate-spin" /> : <Eye size={18} strokeWidth={1.9} />}
           </button>
         ) : canRequestPdf && ['PENDING', 'GENERATING'].includes(pdfStatus) ? (
-          <button type="button" disabled className={disabledActionClass} title="กำลังสร้าง Official PDF" aria-label="กำลังสร้าง Official PDF">
+          <button type="button" disabled className={disabledActionClass} title={tr("กำลังสร้าง Official PDF")} aria-label={tr("กำลังสร้าง Official PDF")}>
             <Loader2 size={17} className="animate-spin" />
           </button>
         ) : (
-          <button type="button" disabled className={disabledActionClass} title="Official PDF ยังไม่พร้อม" aria-label="Official PDF ยังไม่พร้อม">
+          <button type="button" disabled className={disabledActionClass} title={tr("Official PDF ยังไม่พร้อม")} aria-label={tr("Official PDF ยังไม่พร้อม")}>
             <Eye size={18} strokeWidth={1.9} />
           </button>
         )}
@@ -107,12 +109,12 @@ export function MemoRowActions({
         <MemoEmailAction memoId={memoId} documentNo={documentNo} subject={subject} initialSendCount={emailSendCount} disabled={!canSendEmail} />
 
         {canDelete && (
-          <button type="button" onClick={() => setDeleteOpen(true)} className={`${actionClass} hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300`} title="ลบ Memo" aria-label="ลบ Memo">
+          <button type="button" onClick={() => setDeleteOpen(true)} className={`${actionClass} hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300`} title={tr("ลบ Memo")} aria-label={tr("ลบ Memo")}>
             <Trash2 size={17} strokeWidth={1.9} />
           </button>
         )}
         {!canDelete && (
-          <button type="button" disabled className={disabledActionClass} title="เอกสารที่ออกเลขแล้วไม่สามารถลบได้" aria-label="ไม่สามารถลบ Memo ที่ออกเลขแล้ว">
+          <button type="button" disabled className={disabledActionClass} title={tr("เอกสารที่ออกเลขแล้วไม่สามารถลบได้")} aria-label={tr("ไม่สามารถลบ Memo ที่ออกเลขแล้ว")}>
             <Trash2 size={17} strokeWidth={1.9} />
           </button>
         )}
@@ -123,7 +125,7 @@ export function MemoRowActions({
           isOpen={deleteOpen}
           onClose={() => setDeleteOpen(false)}
           onSuccess={() => { setDeleteOpen(false); router.refresh(); }}
-          onError={(message) => window.alert(message)}
+          onError={(message) => window.alert(tr.message(message))}
           memoId={memoId}
           documentNo={documentNo}
           status={status}
@@ -137,17 +139,17 @@ export function MemoRowActions({
           <section role="dialog" aria-modal="true" aria-labelledby={`pdf-title-${memoId}`} className="flex h-[calc(100vh-1rem)] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:h-[calc(100vh-2rem)]">
             <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="min-w-0">
-                <h2 id={`pdf-title-${memoId}`} className="truncate text-base font-bold text-slate-900 dark:text-white">Official PDF Preview</h2>
-                <p className="mt-0.5 truncate text-xs text-slate-500">{documentNo || 'ยังไม่ออกเลข'} · {subject}</p>
+                <h2 id={`pdf-title-${memoId}`} className="truncate text-base font-bold text-slate-900 dark:text-white">{tr("Official PDF Preview")}</h2>
+                <p className="mt-0.5 truncate text-xs text-slate-500">{documentNo || tr("ยังไม่ออกเลข")} · {subject}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => window.open(`/api/memos/${memoId}/official-pdf?view=1`, '_blank', 'noopener,noreferrer')} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" title="เปิด PDF เพื่อพิมพ์">
-                  <Printer className="h-4 w-4" /> <span className="hidden sm:inline">พิมพ์</span>
+                <button type="button" onClick={() => window.open(`/api/memos/${memoId}/official-pdf?view=1`, '_blank', 'noopener,noreferrer')} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" title={tr("เปิด PDF เพื่อพิมพ์")}>
+                  <Printer className="h-4 w-4" /> <span className="hidden sm:inline">{tr("พิมพ์")}</span>
                 </button>
-                <a href={`/api/memos/${memoId}/official-pdf`} className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800" title="ดาวน์โหลด Official PDF">
-                  <Download className="h-4 w-4" /> <span className="hidden sm:inline">ดาวน์โหลด PDF</span>
+                <a href={`/api/memos/${memoId}/official-pdf`} className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800" title={tr("ดาวน์โหลด Official PDF")}>
+                  <Download className="h-4 w-4" /> <span className="hidden sm:inline">{tr("ดาวน์โหลด PDF")}</span>
                 </a>
-                <button type="button" onClick={() => setPdfOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label="ปิด Preview PDF">
+                <button type="button" onClick={() => setPdfOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label={tr("ปิด Preview PDF")}>
                   <X className="h-5 w-5" />
                 </button>
               </div>

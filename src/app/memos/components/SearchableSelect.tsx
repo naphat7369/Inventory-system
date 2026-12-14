@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function SearchableSelect({ value, options, onChange, placeholder, disabled = false, required = false, ariaLabel, compact = false }: Props) {
+  const tr = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
           }}
           className={`w-full rounded-lg border border-gray-300 bg-white pl-9 pr-9 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 ${compact ? 'py-1.5' : 'py-2'}`}
         />
-        <button type="button" disabled={disabled} onClick={() => { setOpen((current) => !current); setQuery(''); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none dark:hover:bg-slate-700" aria-label={`เปิด${ariaLabel}`}>
+        <button type="button" disabled={disabled} onClick={() => { setOpen((current) => !current); setQuery(''); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none dark:hover:bg-slate-700" aria-label={tr("เปิดรายการ")}>
           <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
@@ -87,7 +89,7 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
       {open && !disabled && (
         <div role="listbox" className="absolute z-40 mt-1 max-h-64 w-full min-w-[280px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           {filtered.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-slate-500">ไม่พบผู้อนุมัติที่ค้นหา</div>
+            <div className="px-3 py-6 text-center text-xs text-slate-500">{tr("ไม่พบผู้อนุมัติที่ค้นหา")}</div>
           ) : filtered.map((option, index) => (
             <button
               key={`${option.value}-${index}`}

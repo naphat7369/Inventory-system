@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Pencil, UserMinus, Laptop, ExternalLink, Calendar, Mail, Phone, AlertTriangle, Loader2 } from 'lucide-react';
@@ -18,6 +19,7 @@ export function SlotTable({
   onEdit,
   onUnassign,
 }: SlotTableProps) {
+  const tr = useTranslation();
   const [unassigningId, setUnassigningId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export function SlotTable({
       await onUnassign(id);
       setConfirmId(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to unassign slot.');
+      alert(tr.message(err.message || 'Failed to unassign slot.'));
     } finally {
       setUnassigningId(null);
     }
@@ -37,7 +39,7 @@ export function SlotTable({
     return (
       <div className="text-center p-12 bg-gray-50/50 dark:bg-slate-800/30 border border-dashed border-gray-200 dark:border-slate-800 rounded-xl">
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          No license slot assignments found in this view.
+          {tr("No license slot assignments found in this view.")}
         </p>
       </div>
     );
@@ -51,13 +53,13 @@ export function SlotTable({
           <thead className="bg-gray-50 dark:bg-slate-800/60 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
             <tr>
               <th className="py-3.5 px-4 w-12 text-center">#</th>
-              <th className="py-3.5 px-4">User</th>
-              <th className="py-3.5 px-4">Department</th>
-              <th className="py-3.5 px-4">Device / Asset</th>
-              <th className="py-3.5 px-4">Assigned Date</th>
-              <th className="py-3.5 px-4 text-center">Status</th>
-              <th className="py-3.5 px-4">Notes</th>
-              {isAdmin && <th className="py-3.5 px-4 text-right w-24">Actions</th>}
+              <th className="py-3.5 px-4">{tr("User")}</th>
+              <th className="py-3.5 px-4">{tr("Department")}</th>
+              <th className="py-3.5 px-4">{tr("Device / Asset")}</th>
+              <th className="py-3.5 px-4">{tr("Assigned Date")}</th>
+              <th className="py-3.5 px-4 text-center">{tr("Status")}</th>
+              <th className="py-3.5 px-4">{tr("Notes")}</th>
+              {isAdmin && <th className="py-3.5 px-4 text-right w-24">{tr("Actions")}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900">
@@ -104,7 +106,7 @@ export function SlotTable({
                     <Link
                       href={`/assets/${assignment.assetId}`}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg border border-blue-200 dark:border-blue-900/50 transition-colors group"
-                      title="View linked inventory asset"
+                      title={tr("View linked inventory asset")}
                     >
                       <Laptop size={13} className="text-blue-500 shrink-0" />
                       <span className="truncate max-w-[180px]">
@@ -125,14 +127,14 @@ export function SlotTable({
                   {assignment.assignedDate ? (
                     <span className="flex items-center gap-1">
                       <Calendar size={13} className="text-gray-400" />
-                      {new Date(assignment.assignedDate).toLocaleDateString('th-TH')}
+                      {new Date(assignment.assignedDate).toLocaleDateString(tr.locale)}
                     </span>
                   ) : (
                     '-'
                   )}
                   {!assignment.isActive && assignment.unassignedDate && (
                     <div className="text-[11px] text-gray-400 mt-0.5">
-                      Ended: {new Date(assignment.unassignedDate).toLocaleDateString('th-TH')}
+                      {tr("Ended:")} {new Date(assignment.unassignedDate).toLocaleDateString(tr.locale)}
                     </div>
                   )}
                 </td>
@@ -144,7 +146,7 @@ export function SlotTable({
                         : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400 border border-gray-200 dark:border-slate-700'
                     }`}
                   >
-                    {assignment.isActive ? 'Active' : 'Archived'}
+                    {assignment.isActive ? tr("Active") : tr("Archived")}
                   </span>
                 </td>
                 <td className="py-3.5 px-4 text-xs text-gray-500 dark:text-gray-400 max-w-[150px] truncate">
@@ -157,7 +159,7 @@ export function SlotTable({
                         type="button"
                         onClick={() => onEdit(assignment)}
                         className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                        title="Edit slot details"
+                        title={tr("Edit slot details")}
                       >
                         <Pencil size={15} />
                       </button>
@@ -166,7 +168,7 @@ export function SlotTable({
                           type="button"
                           onClick={() => setConfirmId(assignment.id)}
                           className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors"
-                          title="Unassign this slot (archives to history)"
+                          title={tr("Unassign this slot (archives to history)")}
                         >
                           <UserMinus size={15} />
                         </button>
@@ -212,22 +214,22 @@ export function SlotTable({
                     : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400'
                 }`}
               >
-                {assignment.isActive ? 'Active' : 'Archived'}
+                {assignment.isActive ? tr("Active") : tr("Archived")}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-gray-100 dark:border-slate-800">
               <div>
-                <span className="text-gray-400">Department:</span>
+                <span className="text-gray-400">{tr("Department:")}</span>
                 <p className="font-medium text-gray-700 dark:text-gray-300">
                   {assignment.department || '-'}
                 </p>
               </div>
               <div>
-                <span className="text-gray-400">Assigned:</span>
+                <span className="text-gray-400">{tr("Assigned:")}</span>
                 <p className="font-medium text-gray-700 dark:text-gray-300">
                   {assignment.assignedDate
-                    ? new Date(assignment.assignedDate).toLocaleDateString('th-TH')
+                    ? new Date(assignment.assignedDate).toLocaleDateString(tr.locale)
                     : '-'}
                 </p>
               </div>
@@ -258,7 +260,7 @@ export function SlotTable({
                   onClick={() => onEdit(assignment)}
                   className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/40"
                 >
-                  <Pencil size={12} /> Edit
+                  <Pencil size={12} /> {tr("Edit")}
                 </button>
                 {assignment.isActive && (
                   <button
@@ -266,7 +268,7 @@ export function SlotTable({
                     onClick={() => setConfirmId(assignment.id)}
                     className="flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 px-2.5 py-1 rounded bg-red-50 dark:bg-red-950/40"
                   >
-                    <UserMinus size={12} /> Unassign
+                    <UserMinus size={12} /> {tr("Unassign")}
                   </button>
                 )}
               </div>
@@ -284,10 +286,10 @@ export function SlotTable({
             </div>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
-                Unassign License Slot?
+                {tr("Unassign License Slot?")}
               </h3>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                This will free up 1 slot and archive this member assignment to history. The record will be preserved for auditing.
+                {tr("This will free up 1 slot and archive this member assignment to history. The record will be preserved for auditing.")}
               </p>
             </div>
             <div className="flex justify-center gap-2.5 pt-2">
@@ -297,7 +299,7 @@ export function SlotTable({
                 disabled={unassigningId !== null}
                 className="px-4 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
               >
-                Cancel
+                {tr("Cancel")}
               </button>
               <button
                 type="button"
@@ -307,10 +309,10 @@ export function SlotTable({
               >
                 {unassigningId === confirmId ? (
                   <>
-                    <Loader2 size={13} className="animate-spin" /> Unassigning...
+                    <Loader2 size={13} className="animate-spin" /> {tr("Unassigning...")}
                   </>
                 ) : (
-                  'Confirm Unassign'
+                  tr("Confirm Unassign")
                 )}
               </button>
             </div>

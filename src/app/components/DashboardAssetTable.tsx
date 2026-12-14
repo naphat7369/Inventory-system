@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { AssetTable } from '@/app/assets/AssetTable';
 import { Pagination } from '@/components/Pagination';
@@ -5,6 +6,7 @@ import { getSession } from '@/lib/auth';
 import Link from 'next/link';
 
 export async function DashboardAssetTable({ searchParams }: { searchParams: { [key: string]: string | undefined } }) {
+  const tr = await getTranslation();
   const { search = '', statusFilter = '', categoryId = '', propertyId = '', page = '1' } = searchParams;
   const session = await getSession();
 
@@ -61,9 +63,9 @@ export async function DashboardAssetTable({ searchParams }: { searchParams: { [k
   return (
     <div className="bg-bg border border-border rounded-none md:rounded-sm overflow-hidden mb-8 shadow-xs">
       <div className="p-6 border-b border-border flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <h2 className="font-display uppercase tracking-widest text-[0.85rem] text-text font-bold">Filtered Asset Data (ตารางข้อมูลอุปกรณ์)</h2>
+        <h2 className="font-display uppercase tracking-widest text-[0.85rem] text-text font-bold">{tr("Filtered Asset Data (ตารางข้อมูลอุปกรณ์)")}</h2>
         <Link href="/assets" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-          MANAGE ALL ASSETS &rarr;
+          {tr("MANAGE ALL ASSETS →")}
         </Link>
       </div>
       

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { Trash2, Loader2 } from 'lucide-react';
 
@@ -24,6 +25,7 @@ export function DeleteMemoModal({
   status,
   subject,
 }: DeleteMemoModalProps) {
+  const tr = useTranslation();
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -69,13 +71,13 @@ export function DeleteMemoModal({
             <Trash2 className="w-5 h-5 text-rose-600 dark:text-rose-400" />
           </div>
           <span>
-            {isDraft ? 'ยืนยันการลบแบบร่าง' : 'ยืนยันนำเอกสารออกจากรายการ'}
+            {isDraft ? tr("ยืนยันการลบแบบร่าง") : tr("ยืนยันนำเอกสารออกจากรายการ")}
           </span>
         </div>
 
         {subject && (
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs text-slate-700 dark:text-slate-300 font-medium truncate">
-            เรื่อง: {subject}
+            {tr("เรื่อง:")} {subject}
           </div>
         )}
 
@@ -83,25 +85,25 @@ export function DeleteMemoModal({
           {isDraft ? (
             <div>
               <p className="font-semibold text-slate-800 dark:text-slate-100">
-                ต้องการลบฉบับร่างนี้ถาวรหรือไม่?
+                {tr("ต้องการลบฉบับร่างนี้ถาวรหรือไม่?")}
               </p>
               <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
-                ข้อมูลที่ลบแล้วไม่สามารถกู้คืนได้
+                {tr("ข้อมูลที่ลบแล้วไม่สามารถกู้คืนได้")}
               </p>
             </div>
           ) : isCancelled && documentNo ? (
             <div>
               <p className="font-semibold text-slate-800 dark:text-slate-100">
-                ต้องการนำเอกสาร {documentNo} ออกจากรายการปกติหรือไม่?
+                {tr("ต้องการนำเอกสาร")} {documentNo} {tr("ออกจากรายการปกติหรือไม่?")}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                ระบบจะยังเก็บประวัติและเลขเอกสารนี้ไว้
+                {tr("ระบบจะยังเก็บประวัติและเลขเอกสารนี้ไว้")}
               </p>
             </div>
           ) : (
             <div>
               <p className="font-semibold text-slate-800 dark:text-slate-100">
-                ต้องการลบเอกสารฉบับนี้หรือไม่?
+                {tr("ต้องการลบเอกสารฉบับนี้หรือไม่?")}
               </p>
             </div>
           )}
@@ -114,7 +116,7 @@ export function DeleteMemoModal({
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition disabled:opacity-50"
           >
-            ยกเลิก
+            {tr("ยกเลิก")}
           </button>
           <button
             type="button"
@@ -125,11 +127,11 @@ export function DeleteMemoModal({
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>กำลังดำเนินการ...</span>
+                <span>{tr("กำลังดำเนินการ...")}</span>
               </>
             ) : (
               <span>
-                {isDraft ? 'ยืนยันลบถาวร' : 'ยืนยันนำออก'}
+                {isDraft ? tr("ยืนยันลบถาวร") : tr("ยืนยันนำออก")}
               </span>
             )}
           </button>

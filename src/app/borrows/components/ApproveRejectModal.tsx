@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { X, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { approveBorrowLog, rejectBorrowLog } from '../actions';
@@ -19,6 +20,7 @@ export default function ApproveRejectModal({
   actionType,
   onSuccess,
 }: ApproveRejectModalProps) {
+  const tr = useTranslation();
   const [rejectReason, setRejectReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,12 +80,12 @@ export default function ApproveRejectModal({
             {actionType === 'APPROVE' ? (
               <>
                 <CheckCircle2 className="w-5 h-5" />
-                <span>อนุมัติคำขอยืมอุปกรณ์</span>
+                <span>{tr("อนุมัติคำขอยืมอุปกรณ์")}</span>
               </>
             ) : (
               <>
                 <XCircle className="w-5 h-5" />
-                <span>ปฏิเสธคำขอยืมอุปกรณ์</span>
+                <span>{tr("ปฏิเสธคำขอยืมอุปกรณ์")}</span>
               </>
             )}
           </div>
@@ -100,28 +102,28 @@ export default function ApproveRejectModal({
           {error && (
             <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           <div className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-            <p><b>อุปกรณ์:</b> [{borrowLog.asset?.assetId}] {borrowLog.asset?.name}</p>
-            <p><b>ผู้ขอยืม:</b> {borrowLog.borrowerName} {borrowLog.borrowerDept ? `(${borrowLog.borrowerDept})` : ''}</p>
-            <p><b>วัตถุประสงค์:</b> {borrowLog.purpose || '-'}</p>
+            <p><b>{tr("อุปกรณ์:")}</b> [{borrowLog.asset?.assetId}] {borrowLog.asset?.name}</p>
+            <p><b>{tr("ผู้ขอยืม:")}</b> {borrowLog.borrowerName} {borrowLog.borrowerDept ? `(${borrowLog.borrowerDept})` : ''}</p>
+            <p><b>{tr("วัตถุประสงค์:")}</b> {borrowLog.purpose || '-'}</p>
           </div>
 
           {actionType === 'APPROVE' ? (
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              คุณต้องการยืนยัน <b>อนุมัติคำขอยืมอุปกรณ์</b> นี้ใช่หรือไม่? เมื่ออนุมัติแล้ว สถานะของอุปกรณ์จะเปลี่ยนเป็น <b>Borrowed</b> โดยทันที
+              {tr("คุณต้องการยืนยัน")} <b>{tr("อนุมัติคำขอยืมอุปกรณ์")}</b> {tr("นี้ใช่หรือไม่? เมื่ออนุมัติแล้ว สถานะของอุปกรณ์จะเปลี่ยนเป็น")} <b>{tr("Borrowed")}</b> {tr("โดยทันที")}
             </p>
           ) : (
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                ระบุเหตุผลในการปฏิเสธ <span className="text-rose-500">*</span>
+                {tr("ระบุเหตุผลในการปฏิเสธ")} <span className="text-rose-500">*</span>
               </label>
               <textarea
                 rows={3}
-                placeholder="เช่น อุปกรณ์ติดภารกิจอื่น, ไม่อยู่ในเงื่อนไขการยืม"
+                placeholder={tr("เช่น อุปกรณ์ติดภารกิจอื่น, ไม่อยู่ในเงื่อนไขการยืม")}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:outline-hidden dark:text-slate-100 resize-none"
@@ -138,7 +140,7 @@ export default function ApproveRejectModal({
               disabled={loading}
               className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
@@ -149,7 +151,7 @@ export default function ApproveRejectModal({
                   : 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
               }`}
             >
-              <span>{loading ? 'กำลังบันทึก...' : actionType === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันปฏิเสธ'}</span>
+              <span>{loading ? tr("กำลังบันทึก...") : actionType === 'APPROVE' ? tr("ยืนยันการอนุมัติ") : tr("ยืนยันปฏิเสธ")}</span>
             </button>
           </div>
         </form>

@@ -1,8 +1,10 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import EditAssetForm from './EditAssetForm';
 
 export default async function EditAssetPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTranslation();
   const { id } = await params;
   
   const asset = await prisma.asset.findUnique({
@@ -22,7 +24,7 @@ export default async function EditAssetPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="p-8 max-w-3xl mx-auto">
-      <h1 className="text-3xl font-bold mb-8">Edit Asset</h1>
+      <h1 className="text-3xl font-bold mb-8">{tr("Edit Asset")}</h1>
       <EditAssetForm asset={asset} categories={categories} properties={properties} departments={departments} allAssets={allAssets} />
     </div>
   );

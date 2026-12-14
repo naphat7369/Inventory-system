@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FileType2 } from 'lucide-react';
@@ -6,6 +7,7 @@ import prisma from '@/lib/prisma';
 import { MemoTypesClient } from './MemoTypesClient';
 
 export default async function MemoTypesPage() {
+  const tr = await getTranslation();
   const session = await getSession();
   if (session?.role !== 'ADMIN') redirect('/');
 
@@ -29,12 +31,12 @@ export default async function MemoTypesPage() {
   return (
     <main className="min-h-full w-full bg-slate-50 p-5 dark:bg-slate-950 md:p-8">
       <div className="mx-auto max-w-6xl">
-        <Link href="/e-documents/admin" className="text-sm font-semibold text-blue-600 hover:text-blue-700">← E‑Documents Administration</Link>
-        <header className="mt-4 rounded-3xl bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 p-7 text-white shadow-xl">
+        <Link href="/e-documents/admin" className="text-sm font-semibold text-blue-600 hover:text-blue-700">{tr("← E‑Documents Administration")}</Link>
+        <header className="linen-heading-panel bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white mt-4 p-7">
           <FileType2 className="h-9 w-9 text-blue-200" />
-          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-blue-200">Approval configuration</p>
-          <h1 className="mt-1 text-3xl font-bold">ประเภท Memo และผู้อนุมัติบังคับ</h1>
-          <p className="mt-2 max-w-2xl text-sm text-blue-100">สร้างประเภทเอกสาร กำหนดขอบเขตสาขา และจัดลำดับ Required Approvers ที่จะถูกบันทึกใน Approval Snapshot</p>
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-blue-200">{tr("Approval configuration")}</p>
+          <h1 className="mt-1 text-3xl font-bold">{tr("ประเภท Memo และผู้อนุมัติบังคับ")}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-blue-100">{tr("สร้างประเภทเอกสาร กำหนดขอบเขตสาขา และจัดลำดับ Required Approvers ที่จะถูกบันทึกใน Approval Snapshot")}</p>
         </header>
         <MemoTypesClient memoTypes={memoTypes} branches={branches} departments={departments} />
       </div>

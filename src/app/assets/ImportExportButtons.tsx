@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import { useState, useRef } from 'react';
 import { Upload, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { importAssets, getAllAssetsForExport } from '@/app/actions';
 
 export function ImportExportButtons({ assets }: { assets: any[] }) {
+  const tr = useTranslation();
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +42,7 @@ export function ImportExportButtons({ assets }: { assets: any[] }) {
       XLSX.writeFile(workbook, 'assets_export.xlsx');
     } catch (err) {
       console.error(err);
-      alert('Failed to export assets.');
+      alert(tr("Failed to export assets."));
     } finally {
       setIsExporting(false);
     }
@@ -63,34 +65,34 @@ export function ImportExportButtons({ assets }: { assets: any[] }) {
           const rows = XLSX.utils.sheet_to_json(worksheet);
           
           if (rows.length === 0) {
-            alert('The Excel file is empty.');
+            alert(tr("The Excel file is empty."));
             setIsImporting(false);
             return;
           }
 
           const result = await importAssets(JSON.parse(JSON.stringify(rows)));
           if (result.success) {
-            alert(`Successfully imported ${result.count} assets!`);
+            alert(tr("Successfully imported {0} assets!", result.count));
           } else if ((result as any).error) {
-            alert(`Import Error:\n${(result as any).error}`);
+            alert(tr("Import Error: {0}", (result as any).error));
           }
 
         } catch (err) {
           console.error(err);
-          alert('Failed to parse the Excel file. Please ensure it is a valid .xlsx format.');
+          alert(tr("Failed to parse the Excel file. Please ensure it is a valid .xlsx format."));
         } finally {
           setIsImporting(false);
           if (fileInputRef.current) fileInputRef.current.value = '';
         }
       };
       reader.onerror = () => {
-        alert('Failed to read file.');
+        alert(tr("Failed to read file."));
         setIsImporting(false);
       };
       reader.readAsArrayBuffer(file);
     } catch (error) {
       console.error(error);
-      alert('Failed to process import.');
+      alert(tr("Failed to process import."));
       setIsImporting(false);
     }
   };
@@ -109,7 +111,7 @@ export function ImportExportButtons({ assets }: { assets: any[] }) {
         disabled={isImporting}
         className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
       >
-        <Upload size={20} /> {isImporting ? 'Importing...' : 'Import Excel'}
+        <Upload size={20} /> {isImporting ? tr("Importing...") : tr("Import Excel")}
       </button>
       
       <button 
@@ -117,7 +119,7 @@ export function ImportExportButtons({ assets }: { assets: any[] }) {
         disabled={isExporting}
         className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
       >
-        <Download size={20} /> {isExporting ? 'Exporting...' : 'Export Excel'}
+        <Download size={20} /> {isExporting ? tr("Exporting...") : tr("Export Excel")}
       </button>
     </div>
   );

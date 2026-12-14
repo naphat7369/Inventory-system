@@ -1,9 +1,11 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { createCustomField, deleteCustomField } from '@/app/actions';
 import Link from 'next/link';
 import { ArrowRight, Building, Building2, Settings, Tag, Trash2, Workflow } from 'lucide-react';
 
 export default async function SettingsPage() {
+  const tr = await getTranslation();
   const categories = await prisma.category.findMany();
   const customFields = await prisma.customField.findMany({
     include: { category: true },
@@ -14,10 +16,10 @@ export default async function SettingsPage() {
     <div className="p-4 md:p-8 max-w-6xl mx-auto w-full">
       <div className="mb-8">
         <h1 className="text-3xl font-bold flex items-center gap-3">
-          <Settings className="text-gray-600 dark:text-gray-400" /> Settings
+          <Settings className="text-gray-600 dark:text-gray-400" /> {tr("Settings")}
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          จัดการโครงสร้างองค์กร ระบบอนุมัติ และข้อมูลกำหนดเองจากศูนย์กลาง
+          {tr("จัดการโครงสร้างองค์กร ระบบอนุมัติ และข้อมูลกำหนดเองจากศูนย์กลาง")}
         </p>
       </div>
 
@@ -32,9 +34,9 @@ export default async function SettingsPage() {
                 <Building2 size={22} />
               </span>
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100">จัดการแผนก (Departments)</h2>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">{tr("จัดการแผนก (Departments)")}</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                  เพิ่ม แก้ไข และกำหนดข้อมูลแผนกที่ใช้ในระบบ
+                  {tr("เพิ่ม แก้ไข และกำหนดข้อมูลแผนกที่ใช้ในระบบ")}
                 </p>
               </div>
             </div>
@@ -52,9 +54,9 @@ export default async function SettingsPage() {
                 <Workflow size={22} />
               </span>
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100">E‑Documents</h2>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">{tr("E‑Documents")}</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                  ตั้งค่าสาขา HOD/GM ผู้อนุมัติ ประเภท Memo และลำดับการอนุมัติ
+                  {tr("ตั้งค่าสาขา HOD/GM ผู้อนุมัติ ประเภท Memo และลำดับการอนุมัติ")}
                 </p>
               </div>
             </div>
@@ -72,8 +74,8 @@ export default async function SettingsPage() {
                 <Tag size={22} />
               </span>
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100">Categories</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">จัดการหมวดหมู่และ Prefix ของ Asset</p>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">{tr("Categories")}</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{tr("จัดการหมวดหมู่และ Prefix ของ Asset")}</p>
               </div>
             </div>
             <ArrowRight className="mt-2 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-emerald-600" size={19} />
@@ -90,8 +92,8 @@ export default async function SettingsPage() {
                 <Building size={22} />
               </span>
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-slate-100">Properties</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">จัดการ Property และ Prefix ที่ใช้สร้าง Asset ID</p>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">{tr("Properties")}</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{tr("จัดการ Property และ Prefix ที่ใช้สร้าง Asset ID")}</p>
               </div>
             </div>
             <ArrowRight className="mt-2 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-amber-600" size={19} />
@@ -100,13 +102,13 @@ export default async function SettingsPage() {
       </section>
 
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 p-4 md:p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-4">Custom Fields (Dynamic Columns)</h2>
+        <h2 className="text-lg font-semibold mb-4">{tr("Custom Fields (Dynamic Columns)")}</h2>
         <form action={createCustomField} className="flex flex-col gap-4">
           <div className="flex flex-col md:flex-row gap-4 w-full">
             <input
               type="text"
               name="name"
-              placeholder="Field Name (e.g. MAC Address)"
+              placeholder={tr("Field Name (e.g. MAC Address)")}
               required
               className="flex-1 w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -115,23 +117,23 @@ export default async function SettingsPage() {
               required
               className="w-full md:w-auto px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="date">Date</option>
+              <option value="text">{tr("Text")}</option>
+              <option value="number">{tr("Number")}</option>
+              <option value="date">{tr("Date")}</option>
             </select>
             <select
               name="categoryId"
               required
               className="w-full md:w-auto px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="">Select Category</option>
+              <option value="">{tr("Select Category")}</option>
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
           </div>
           <button type="submit" className="w-full md:w-auto md:self-end px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors">
-            Add Field
+            {tr("Add Field")}
           </button>
         </form>
       </div>
@@ -141,17 +143,17 @@ export default async function SettingsPage() {
           <table className="w-full text-left whitespace-nowrap">
           <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
             <tr>
-              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Field Name</th>
-              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Type</th>
-              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">Applies To</th>
-              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">Actions</th>
+              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">{tr("Field Name")}</th>
+              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">{tr("Type")}</th>
+              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400">{tr("Applies To")}</th>
+              <th className="p-4 font-semibold text-gray-600 dark:text-gray-400 w-24">{tr("Actions")}</th>
             </tr>
           </thead>
           <tbody>
             {customFields.map(field => (
               <tr key={field.id} className="border-b border-gray-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
                 <td className="p-4 font-medium">{field.name}</td>
-                <td className="p-4 text-gray-600 dark:text-gray-400 capitalize">{field.type}</td>
+                <td className="p-4 text-gray-600 dark:text-gray-400 capitalize">{tr(field.type)}</td>
                 <td className="p-4 text-gray-600 dark:text-gray-400">{field.category.name}</td>
                 <td className="p-4">
                   <form action={deleteCustomField.bind(null, field.id)}>
@@ -164,7 +166,7 @@ export default async function SettingsPage() {
             ))}
             {customFields.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-8 text-center text-gray-500 dark:text-gray-400">No custom fields found.</td>
+                <td colSpan={4} className="p-8 text-center text-gray-500 dark:text-gray-400">{tr("No custom fields found.")}</td>
               </tr>
             )}
           </tbody>

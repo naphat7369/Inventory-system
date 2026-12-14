@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Laptop, X, Check, Loader2 } from 'lucide-react';
 import { searchAssets } from '@/app/actions';
@@ -24,6 +25,7 @@ export function AssetCombobox({
   onSelectAsset,
   onClearAsset,
 }: AssetComboboxProps) {
+  const tr = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,23 +65,23 @@ export function AssetCombobox({
   return (
     <div className="space-y-1.5" ref={dropdownRef}>
       <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-        Link Inventory Asset (Optional)
+        {tr("Link Inventory Asset (Optional)")}
       </label>
 
       {linkedAssetId ? (
         <div className="flex items-center justify-between p-2.5 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-emerald-900 dark:text-emerald-200">
             <Laptop size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-medium">Linked to:</span>
+            <span className="font-medium">{tr("Linked to:")}</span>
             <span className="font-semibold">{linkedAssetDisplay || linkedAssetId}</span>
           </div>
           <button
             type="button"
             onClick={onClearAsset}
             className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 px-2 py-1 rounded transition-colors"
-            title="Unlink asset (keeps filled device name)"
+            title={tr("Unlink asset (keeps filled device name)")}
           >
-            <X size={14} /> Unlink Asset
+            <X size={14} /> {tr("Unlink Asset")}
           </button>
         </div>
       ) : (
@@ -96,7 +98,7 @@ export function AssetCombobox({
               onFocus={() => {
                 setIsOpen(true);
               }}
-              placeholder="Search asset by ID, device name, or IP..."
+              placeholder={tr("Search asset by ID, device name, or IP...")}
               className="w-full pl-9 pr-8 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
             />
             {loading && (
@@ -107,10 +109,10 @@ export function AssetCombobox({
           {isOpen && (
             <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
               {loading && results.length === 0 ? (
-                <div className="p-3 text-center text-xs text-gray-500">Searching assets...</div>
+                <div className="p-3 text-center text-xs text-gray-500">{tr("Searching assets...")}</div>
               ) : results.length === 0 ? (
                 <div className="p-3 text-center text-xs text-gray-500">
-                  {query ? 'No matching assets found.' : 'Type to search assets...'}
+                  {query ? tr("No matching assets found.") : tr("Type to search assets...")}
                 </div>
               ) : (
                 results.map((asset) => (
@@ -135,7 +137,7 @@ export function AssetCombobox({
                       </div>
                       {asset.department && (
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          Dept: {asset.department}
+                          {tr("Dept:")} {asset.department}
                         </p>
                       )}
                     </div>

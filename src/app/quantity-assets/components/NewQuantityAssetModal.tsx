@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { X, Boxes, AlertCircle } from 'lucide-react';
 import { createAsset } from '@/app/actions';
@@ -19,6 +20,7 @@ export function NewQuantityAssetModal({
   properties = [],
   onSuccess,
 }: NewQuantityAssetModalProps) {
+  const tr = useTranslation();
   const [name, setName] = useState('');
   const [assetId, setAssetId] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
@@ -78,7 +80,7 @@ export function NewQuantityAssetModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-lg">
             <Boxes className="w-5 h-5" />
-            <span>เพิ่มรายการอุปกรณ์นับจำนวน (Stock Asset)</span>
+            <span>{tr("เพิ่มรายการอุปกรณ์นับจำนวน (Stock Asset)")}</span>
           </div>
           <button
             onClick={onClose}
@@ -92,18 +94,18 @@ export function NewQuantityAssetModal({
           {error && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              ชื่ออุปกรณ์ (Item Name) <span className="text-rose-500">*</span>
+              {tr("ชื่ออุปกรณ์ (Item Name)")} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="เช่น เมาส์ไร้สาย Logitech, คีย์บอร์ด USB, สาย HDMI 2m"
+              placeholder={tr("เช่น เมาส์ไร้สาย Logitech, คีย์บอร์ด USB, สาย HDMI 2m")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -113,11 +115,11 @@ export function NewQuantityAssetModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                รหัสสต็อก (Asset ID) <span className="text-slate-400">(Optional)</span>
+                {tr("รหัสสต็อก (Asset ID)")} <span className="text-slate-400">{tr("(Optional)")}</span>
               </label>
               <input
                 type="text"
-                placeholder="เว้นว่างเพื่อเจนรหัสให้อัตโนมัติ"
+                placeholder={tr("เว้นว่างเพื่อเจนรหัสให้อัตโนมัติ")}
                 value={assetId}
                 onChange={(e) => setAssetId(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -126,7 +128,7 @@ export function NewQuantityAssetModal({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                หมวดหมู่ (Category) <span className="text-rose-500">*</span>
+                {tr("หมวดหมู่ (Category)")} <span className="text-rose-500">*</span>
               </label>
               <select
                 value={categoryId}
@@ -146,7 +148,7 @@ export function NewQuantityAssetModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-xl border border-indigo-100 dark:border-indigo-900">
             <div>
               <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200 mb-1">
-                จำนวนสต็อกทั้งหมด (Total Quantity)
+                {tr("จำนวนสต็อกทั้งหมด (Total Quantity)")}
               </label>
               <input
                 type="number"
@@ -164,7 +166,7 @@ export function NewQuantityAssetModal({
 
             <div>
               <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200 mb-1">
-                จำนวนพร้อมยืม (Available Quantity)
+                {tr("จำนวนพร้อมยืม (Available Quantity)")}
               </label>
               <input
                 type="number"
@@ -180,14 +182,14 @@ export function NewQuantityAssetModal({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              สาขา (Branch / Property) <span className="text-slate-400">(Optional)</span>
+              {tr("สาขา (Branch / Property)")} <span className="text-slate-400">{tr("(Optional)")}</span>
             </label>
             <select
               value={propertyId}
               onChange={(e) => setPropertyId(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
             >
-              <option value="">-- เลือกสาขาที่จัดเก็บ --</option>
+              <option value="">{tr("-- เลือกสาขาที่จัดเก็บ --")}</option>
               {properties.map((prop) => (
                 <option key={prop.id} value={prop.id}>
                   {prop.name}
@@ -198,20 +200,20 @@ export function NewQuantityAssetModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">แผนกจัดเก็บ (Department)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{tr("แผนกจัดเก็บ (Department)")}</label>
               <input
                 type="text"
-                placeholder="เช่น IT Center, Stock Room 2"
+                placeholder={tr("เช่น IT Center, Stock Room 2")}
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">สถานที่เก็บ (Location)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{tr("สถานที่เก็บ (Location)")}</label>
               <input
                 type="text"
-                placeholder="เช่น ตู้ A ชั้น 3"
+                placeholder={tr("เช่น ตู้ A ชั้น 3")}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
@@ -225,14 +227,14 @@ export function NewQuantityAssetModal({
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="px-5 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition disabled:opacity-50"
             >
-              {loading ? 'กำลังบันทึก...' : 'บันทึกสต็อกใหม่'}
+              {loading ? tr("กำลังบันทึก...") : tr("บันทึกสต็อกใหม่")}
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -8,6 +9,7 @@ export default async function RepairsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
+  const tr = await getTranslation();
   const session = await getSession();
   if (session?.role !== 'ADMIN') redirect('/login');
 
@@ -51,8 +53,8 @@ export default async function RepairsPage({
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Repair Center</h1>
-          <p className="text-gray-500 dark:text-gray-400">Manage all asset repairs and maintenance</p>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">{tr("Repair Center")}</h1>
+          <p className="text-gray-500 dark:text-gray-400">{tr("Manage all asset repairs and maintenance")}</p>
         </div>
       </div>
 

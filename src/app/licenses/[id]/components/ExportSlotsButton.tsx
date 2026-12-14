@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 
@@ -9,6 +10,7 @@ interface ExportSlotsButtonProps {
 }
 
 export function ExportSlotsButton({ licenseId, filter }: ExportSlotsButtonProps) {
+  const tr = useTranslation();
   const [loading, setLoading] = useState(false);
 
   const handleExport = async () => {
@@ -39,7 +41,7 @@ export function ExportSlotsButton({ licenseId, filter }: ExportSlotsButtonProps)
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(err.message || 'Failed to download Excel export.');
+      alert(tr.message(err.message || 'Failed to download Excel export.'));
     } finally {
       setLoading(false);
     }
@@ -51,14 +53,14 @@ export function ExportSlotsButton({ licenseId, filter }: ExportSlotsButtonProps)
       onClick={handleExport}
       disabled={loading}
       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700/80 transition-colors shadow-2xs disabled:opacity-50"
-      title="Export assignments to Excel (.xlsx)"
+      title={tr("Export assignments to Excel (.xlsx)")}
     >
       {loading ? (
         <Loader2 size={14} className="animate-spin text-blue-600" />
       ) : (
         <Download size={14} className="text-gray-500 dark:text-gray-400" />
       )}
-      <span>Export Excel</span>
+      <span>{tr("Export Excel")}</span>
     </button>
   );
 }

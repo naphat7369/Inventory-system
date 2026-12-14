@@ -1,3 +1,4 @@
+import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -7,6 +8,7 @@ import Link from 'next/link';
 import { getAttachmentLimits } from '@/lib/memo-attachments';
 
 export default async function NewMemoPage() {
+  const tr = await getTranslation();
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -32,17 +34,17 @@ export default async function NewMemoPage() {
             <AlertTriangle className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-bold text-amber-900 dark:text-amber-200">
-            ไม่สามารถสร้างเอกสาร Memo ได้
+            {tr("ไม่สามารถสร้างเอกสาร Memo ได้")}
           </h2>
           <p className="text-amber-800 dark:text-amber-300 font-medium text-base">
-            บัญชีของคุณยังไม่ได้กำหนดแผนก กรุณาติดต่อผู้ดูแลระบบ
+            {tr("บัญชีของคุณยังไม่ได้กำหนดแผนก กรุณาติดต่อผู้ดูแลระบบ")}
           </p>
           <div className="pt-4">
             <Link
               href="/memos"
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-xl transition shadow-xs"
             >
-              กลับหน้ารายการ Memo
+              {tr("กลับหน้ารายการ Memo")}
             </Link>
           </div>
         </div>
@@ -71,12 +73,12 @@ export default async function NewMemoPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-[1700px] mx-auto w-full">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
         <h1 className="text-3xl font-bold flex items-center gap-3">
-          <FileText className="text-blue-600" /> Create Memo
+          <FileText className="text-blue-600" /> {tr("สร้าง Memo")}
         </h1>
         <Link href="/memos" className="text-blue-600 hover:underline font-medium">
-          Back to Memos
+          {tr("กลับไปหน้ารายการ")}
         </Link>
       </div>
       

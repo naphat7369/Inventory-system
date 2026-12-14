@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { X, Boxes, AlertCircle } from 'lucide-react';
 import { adjustQuantityStock } from '@/app/actions';
@@ -37,6 +38,7 @@ export function EditQuantityStockModal({
   properties = [],
   onSuccess,
 }: EditQuantityStockModalProps) {
+  const tr = useTranslation();
   const [name, setName] = useState(asset?.name || '');
   const [totalQuantity, setTotalQuantity] = useState(asset?.totalQuantity || 1);
   const [availableQuantity, setAvailableQuantity] = useState(asset?.availableQuantity || 1);
@@ -125,7 +127,7 @@ export function EditQuantityStockModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-lg">
             <Boxes className="w-5 h-5" />
-            <span>แก้ไข & ปรับปรุงสต็อกอุปกรณ์</span>
+            <span>{tr("แก้ไข & ปรับปรุงสต็อกอุปกรณ์")}</span>
           </div>
           <button
             onClick={onClose}
@@ -139,18 +141,18 @@ export function EditQuantityStockModal({
           {error && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
-            <div className="text-xs font-mono text-slate-400">รหัสอุปกรณ์: [{asset.assetId}]</div>
+            <div className="text-xs font-mono text-slate-400">{tr("รหัสอุปกรณ์: [")}{asset.assetId}]</div>
           </div>
 
           {/* Name */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              ชื่ออุปกรณ์ (Item Name) <span className="text-rose-500">*</span>
+              {tr("ชื่ออุปกรณ์ (Item Name)")} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -165,7 +167,7 @@ export function EditQuantityStockModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-2xl border border-indigo-100 dark:border-indigo-900">
             <div>
               <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200 mb-1">
-                จำนวนสต็อกทั้งหมด (Total)
+                {tr("จำนวนสต็อกทั้งหมด (Total)")}
               </label>
               <input
                 type="number"
@@ -179,7 +181,7 @@ export function EditQuantityStockModal({
 
             <div>
               <label className="block text-xs font-bold text-indigo-950 dark:text-indigo-200 mb-1">
-                จำนวนคงเหลือพร้อมยืม (Available)
+                {tr("จำนวนคงเหลือพร้อมยืม (Available)")}
               </label>
               <input
                 type="number"
@@ -196,14 +198,14 @@ export function EditQuantityStockModal({
           {/* Branch / Property */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              สาขาที่จัดเก็บ (Branch / Property)
+              {tr("สาขาที่จัดเก็บ (Branch / Property)")}
             </label>
             <select
               value={propertyId}
               onChange={(e) => setPropertyId(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100"
             >
-              <option value="">-- ไม่ระบุสาขา --</option>
+              <option value="">{tr("-- ไม่ระบุสาขา --")}</option>
               {properties.map((prop) => (
                 <option key={prop.id} value={prop.id}>
                   {prop.name}
@@ -216,7 +218,7 @@ export function EditQuantityStockModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                แผนกจัดเก็บ (Department)
+                {tr("แผนกจัดเก็บ (Department)")}
               </label>
               <input
                 type="text"
@@ -227,7 +229,7 @@ export function EditQuantityStockModal({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                สถานที่เก็บ (Location)
+                {tr("สถานที่เก็บ (Location)")}
               </label>
               <input
                 type="text"
@@ -241,7 +243,7 @@ export function EditQuantityStockModal({
           {/* Selectable Reason Dropdown */}
           <div>
             <label className="block text-xs font-bold text-amber-800 dark:text-amber-300 mb-1">
-              เหตุผลการปรับปรุงสต็อก (Stock Adjustment Reason) <span className="text-rose-500">*</span>
+              {tr("เหตุผลการปรับปรุงสต็อก (Stock Adjustment Reason)")} <span className="text-rose-500">*</span>
             </label>
             <select
               value={reasonCategory}
@@ -251,7 +253,7 @@ export function EditQuantityStockModal({
             >
               {PREDEFINED_REASONS.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.label}
+                  {tr(r.label)}
                 </option>
               ))}
             </select>
@@ -262,17 +264,17 @@ export function EditQuantityStockModal({
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 {reasonCategory === 'OTHER' ? (
-                  <span className="text-rose-600 font-bold">ระบุเหตุผลอื่นๆ เพิ่มเติม *</span>
+                  <span className="text-rose-600 font-bold">{tr("ระบุเหตุผลอื่นๆ เพิ่มเติม *")}</span>
                 ) : (
-                  <span>ข้อความเพิ่มเติม (Optional)</span>
+                  <span>{tr("ข้อความเพิ่มเติม (Optional)")}</span>
                 )}
               </label>
               <input
                 type="text"
                 placeholder={
                   reasonCategory === 'OTHER'
-                    ? 'กรุณากรอกเหตุผลการปรับปรุงสต็อก...'
-                    : 'เช่น เลขที่ใบเสร็จ PO-2026-08, หมายเหตุผู้จัดส่ง'
+                    ? tr("กรุณากรอกเหตุผลการปรับปรุงสต็อก...")
+                    : tr("เช่น เลขที่ใบเสร็จ PO-2026-08, หมายเหตุผู้จัดส่ง")
                 }
                 value={customReason}
                 onChange={(e) => setCustomReason(e.target.value)}
@@ -289,14 +291,14 @@ export function EditQuantityStockModal({
               onClick={onClose}
               className="px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition disabled:opacity-50"
             >
-              {loading ? 'กำลังบันทึก Log...' : 'บันทึกการปรับปรุงสต็อก'}
+              {loading ? tr("กำลังบันทึก Log...") : tr("บันทึกการปรับปรุงสต็อก")}
             </button>
           </div>
         </form>

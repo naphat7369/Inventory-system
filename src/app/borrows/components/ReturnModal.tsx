@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useState } from 'react';
 import { X, CheckCircle2, AlertTriangle, FileText, AlertCircle, RotateCcw } from 'lucide-react';
 import { returnBorrowLog } from '../actions';
@@ -17,6 +18,7 @@ export default function ReturnModal({
   borrowLog,
   onSuccess,
 }: ReturnModalProps) {
+  const tr = useTranslation();
   const [returnCondition, setReturnCondition] = useState<'GOOD' | 'DAMAGED'>('GOOD');
   const [returnNotes, setReturnNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -55,7 +57,7 @@ export default function ReturnModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-lg">
             <RotateCcw className="w-5 h-5" />
-            <span>ทำรายการคืนอุปกรณ์</span>
+            <span>{tr("ทำรายการคืนอุปกรณ์")}</span>
           </div>
           <button
             onClick={onClose}
@@ -70,20 +72,20 @@ export default function ReturnModal({
           {error && (
             <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{tr.message(error)}</span>
             </div>
           )}
 
           {/* Borrow Summary Info */}
           <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">อุปกรณ์:</span>
+              <span className="text-slate-500 dark:text-slate-400">{tr("อุปกรณ์:")}</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">
                 [{borrowLog.asset?.assetId}] {borrowLog.asset?.name}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">ผู้ยืม:</span>
+              <span className="text-slate-500 dark:text-slate-400">{tr("ผู้ยืม:")}</span>
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {borrowLog.borrowerName} {borrowLog.borrowerDept ? `(${borrowLog.borrowerDept})` : ''}
               </span>
@@ -93,7 +95,7 @@ export default function ReturnModal({
           {/* Return Condition Options */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-              สภาพอุปกรณ์ตอนรับคืน <span className="text-rose-500">*</span>
+              {tr("สภาพอุปกรณ์ตอนรับคืน")} <span className="text-rose-500">*</span>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -107,9 +109,9 @@ export default function ReturnModal({
               >
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-sm">สภาพปกติพร้อมใช้งาน</div>
+                  <div className="font-semibold text-sm">{tr("สภาพปกติพร้อมใช้งาน")}</div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5">
-                    เปลี่ยนสถานะเป็น Available
+                    {tr("เปลี่ยนสถานะเป็น Available")}
                   </div>
                 </div>
               </button>
@@ -125,9 +127,9 @@ export default function ReturnModal({
               >
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-sm text-amber-700 dark:text-amber-400">ชำรุด / ต้องส่งซ่อม</div>
+                  <div className="font-semibold text-sm text-amber-700 dark:text-amber-400">{tr("ชำรุด / ต้องส่งซ่อม")}</div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5">
-                    เปิด RepairLog ให้อัตโนมัติ
+                    {tr("เปิด RepairLog ให้อัตโนมัติ")}
                   </div>
                 </div>
               </button>
@@ -136,18 +138,18 @@ export default function ReturnModal({
 
           {returnCondition === 'DAMAGED' && (
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
-              ⚠️ เมื่อเลือกสภาพ "ชำรุด / ต้องส่งซ่อม" ระบบจะเปลี่ยนสถานะอุปกรณ์เป็น <b>Repairing</b> และสร้างรายการในระบบส่งซ่อม (Repair Log) ให้อัตโนมัติ
+              {tr("⚠️ เมื่อเลือกสภาพ \"ชำรุด / ต้องส่งซ่อม\" ระบบจะเปลี่ยนสถานะอุปกรณ์เป็น")} <b>{tr("Repairing")}</b> {tr("และสร้างรายการในระบบส่งซ่อม (Repair Log) ให้อัตโนมัติ")}
             </div>
           )}
 
           {/* Return Notes */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              หมายเหตุการคืนอุปกรณ์ {returnCondition === 'DAMAGED' ? <span className="text-rose-500">* (ระบุอาการเสีย)</span> : ''}
+              {tr("หมายเหตุการคืนอุปกรณ์")} {returnCondition === 'DAMAGED' ? <span className="text-rose-500">{tr("* (ระบุอาการเสีย)")}</span> : ''}
             </label>
             <textarea
               rows={3}
-              placeholder={returnCondition === 'DAMAGED' ? 'ระบุอาการเสีย หรือความเสียหายที่พบ' : 'หมายเหตุเพิ่มเติม (ถ้ามี)'}
+              placeholder={returnCondition === 'DAMAGED' ? tr("ระบุอาการเสีย หรือความเสียหายที่พบ") : tr("หมายเหตุเพิ่มเติม (ถ้ามี)")}
               value={returnNotes}
               onChange={(e) => setReturnNotes(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-hidden dark:text-slate-100 resize-none"
@@ -163,7 +165,7 @@ export default function ReturnModal({
               disabled={loading}
               className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl transition"
             >
-              ยกเลิก
+              {tr("ยกเลิก")}
             </button>
             <button
               type="submit"
@@ -171,7 +173,7 @@ export default function ReturnModal({
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-md shadow-emerald-600/20 transition flex items-center gap-2 disabled:opacity-50"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{loading ? 'กำลังบันทึก...' : 'ยืนยันการรับคืน'}</span>
+              <span>{loading ? tr("กำลังบันทึก...") : tr("ยืนยันการรับคืน")}</span>
             </button>
           </div>
         </form>

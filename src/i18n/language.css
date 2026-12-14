@@ -1,0 +1,31 @@
+.language-switcher {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: .625rem;
+  background: var(--color-slate-100);
+  color: var(--color-slate-700);
+  font: 600 .875rem/1.45 var(--font-sarabun), sans-serif;
+}
+
+.dark .language-switcher, .app-sidebar .language-switcher {
+  border-color: var(--color-slate-700);
+  background: var(--color-slate-800);
+  color: var(--color-slate-200);
+}
+
+.language-switcher button {
+  flex: 1;
+  padding: .35rem .85rem;
+  border-radius: .45rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.language-switcher button[aria-pressed="true"] {
+  background: var(--color-blue-600);
+  color: white;
+}
+
+.language-switcher button:disabled { cursor: progress; }

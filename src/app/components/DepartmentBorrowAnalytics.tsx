@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useEffect, useState } from 'react';
 import { Building, RefreshCw, PieChart as PieIcon, Table } from 'lucide-react';
 import { getDepartmentBorrowStats } from '../borrows/actions';
@@ -14,6 +15,7 @@ import {
 } from 'recharts';
 
 export function DepartmentBorrowAnalytics() {
+  const tr = useTranslation();
   const [stats, setStats] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'CHART' | 'TABLE'>('CHART');
@@ -58,7 +60,7 @@ export function DepartmentBorrowAnalytics() {
       <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm flex items-center justify-center min-h-[160px]">
         <div className="flex items-center gap-2 text-text/50 font-mono text-sm">
           <RefreshCw className="w-4 h-4 animate-spin text-accent-primary" />
-          <span>[ Loading department analytics... ]</span>
+          <span>{tr("[ Loading department analytics... ]")}</span>
         </div>
       </div>
     );
@@ -78,7 +80,7 @@ export function DepartmentBorrowAnalytics() {
         <div className="flex items-center gap-2">
           <Building className="w-5 h-5 text-accent-primary" />
           <h2 className="font-display uppercase tracking-widest text-sm text-text font-bold">
-            Department Borrowing Statistics (สถิติการยืมอุปกรณ์แยกตามแผนก/หน่วยงาน)
+            {tr("Department Borrowing Statistics (สถิติการยืมอุปกรณ์แยกตามแผนก/หน่วยงาน)")}
           </h2>
         </div>
 
@@ -93,7 +95,7 @@ export function DepartmentBorrowAnalytics() {
             }`}
           >
             <PieIcon className="w-3.5 h-3.5" />
-            <span>📊 กราฟสถิติ</span>
+            <span>{tr("📊 กราฟสถิติ")}</span>
           </button>
           <button
             onClick={() => setViewMode('TABLE')}
@@ -104,7 +106,7 @@ export function DepartmentBorrowAnalytics() {
             }`}
           >
             <Table className="w-3.5 h-3.5" />
-            <span>📋 ตารางข้อมูล</span>
+            <span>{tr("📋 ตารางข้อมูล")}</span>
           </button>
         </div>
       </div>
@@ -112,7 +114,7 @@ export function DepartmentBorrowAnalytics() {
       <div className="p-6">
         {stats.length === 0 ? (
           <div className="text-text/50 font-mono text-sm py-4 text-center">
-            [ ไม่พบประวัติรายการยืมอุปกรณ์แยกตามแผนก ]
+            {tr("[ ไม่พบประวัติรายการยืมอุปกรณ์แยกตามแผนก ]")}
           </div>
         ) : viewMode === 'CHART' ? (
           /* CHART VIEW MODE - Interactive Pie/Donut Chart Style matching InteractivePieChart */
@@ -172,19 +174,19 @@ export function DepartmentBorrowAnalytics() {
                     {item.department}
                   </span>
                   <span className="text-xs font-mono bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-xs">
-                    {item.totalBorrows} รายการ
+                    {item.totalBorrows} {tr("รายการ")}
                   </span>
                 </div>
 
                 <div className="text-xs space-y-1 pt-1">
                   <div className="flex justify-between text-text/70">
-                    <span>กำลังยืมอยู่:</span>
+                    <span>{tr("กำลังยืมอยู่:")}</span>
                     <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                      {item.activeBorrows} รายการ
+                      {item.activeBorrows} {tr("รายการ")}
                     </span>
                   </div>
                   <div className="text-text/60">
-                    <span className="font-medium text-text/80">อุปกรณ์ที่ถูกยืมบ่อย:</span>
+                    <span className="font-medium text-text/80">{tr("อุปกรณ์ที่ถูกยืมบ่อย:")}</span>
                     <p className="text-[11px] text-text/70 mt-0.5 line-clamp-2">
                       {item.topItems}
                     </p>

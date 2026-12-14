@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/i18n/client';
 import React, { useEffect, useState } from 'react';
 import { PackageCheck, RefreshCw, PieChart as PieIcon, Table } from 'lucide-react';
 import { getQuantityAssetsStock } from '../borrows/actions';
@@ -14,6 +15,7 @@ import {
 } from 'recharts';
 
 export function QuantityAssetStock() {
+  const tr = useTranslation();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'CHART' | 'TABLE'>('CHART');
@@ -62,7 +64,7 @@ export function QuantityAssetStock() {
       <div className="bg-bg border border-border p-6 rounded-none md:rounded-sm flex items-center justify-center min-h-[140px] mb-8">
         <div className="flex items-center gap-2 text-text/50 font-mono text-sm">
           <RefreshCw className="w-4 h-4 animate-spin text-accent-primary" />
-          <span>[ Loading consumable stock overview... ]</span>
+          <span>{tr("[ Loading consumable stock overview... ]")}</span>
         </div>
       </div>
     );
@@ -74,12 +76,12 @@ export function QuantityAssetStock() {
         <div className="p-6 border-b border-border flex items-center gap-2">
           <PackageCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           <h2 className="font-display uppercase tracking-widest text-sm text-text font-bold">
-            Quantity Borrowables Inventory Stock (สถิติตรวจสอบสต็อกอุปกรณ์แบบนับจำนวน)
+            {tr("Quantity Borrowables Inventory Stock (สถิติตรวจสอบสต็อกอุปกรณ์แบบนับจำนวน)")}
           </h2>
         </div>
         <div className="p-6 flex flex-col items-center justify-center min-h-[200px] text-text/50 font-mono text-sm border-t border-dashed border-border m-6 mt-0">
           <PackageCheck className="w-8 h-8 text-border mb-2" />
-          <span>[ No consumable inventory found ]</span>
+          <span>{tr("[ No consumable inventory found ]")}</span>
         </div>
       </div>
     );
@@ -100,7 +102,7 @@ export function QuantityAssetStock() {
         <div className="flex items-center gap-2">
           <PackageCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           <h2 className="font-display uppercase tracking-widest text-sm text-text font-bold">
-            Quantity Borrowables Inventory Stock (สถิติตรวจสอบสต็อกอุปกรณ์แบบนับจำนวน)
+            {tr("Quantity Borrowables Inventory Stock (สถิติตรวจสอบสต็อกอุปกรณ์แบบนับจำนวน)")}
           </h2>
         </div>
 
@@ -115,7 +117,7 @@ export function QuantityAssetStock() {
             }`}
           >
             <PieIcon className="w-3.5 h-3.5" />
-            <span>📊 กราฟสถิติ</span>
+            <span>{tr("📊 กราฟสถิติ")}</span>
           </button>
           <button
             onClick={() => setViewMode('TABLE')}
@@ -126,7 +128,7 @@ export function QuantityAssetStock() {
             }`}
           >
             <Table className="w-3.5 h-3.5" />
-            <span>📋 ตารางข้อมูล</span>
+            <span>{tr("📋 ตารางข้อมูล")}</span>
           </button>
         </div>
       </div>
@@ -195,32 +197,32 @@ export function QuantityAssetStock() {
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-bold text-text text-sm">{item.name}</h3>
-                      <p className="text-xs font-mono text-text/50">[{item.assetId}] {item.branch !== '-' && <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300">สาขา: {item.branch}</span>}</p>
+                      <p className="text-xs font-mono text-text/50">[{item.assetId}] {item.branch !== '-' && <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300">{tr("สาขา:")} {item.branch}</span>}</p>
                     </div>
                     {isLowStock ? (
                       <span className="text-[10px] bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold px-2 py-0.5 rounded-xs uppercase">
-                        Out of stock
+                        {tr("Out of stock")}
                       </span>
                     ) : (
                       <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold px-2 py-0.5 rounded-xs">
-                        {percentAvailable}% คงเหลือ
+                        {percentAvailable}{tr("% คงเหลือ")}
                       </span>
                     )}
                   </div>
 
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-xs text-text/70">
-                      <span>จำนวนทั้งหมด:</span>
-                      <span className="font-semibold text-text">{item.total} ชิ้น</span>
+                      <span>{tr("จำนวนทั้งหมด:")}</span>
+                      <span className="font-semibold text-text">{item.total} {tr("ชิ้น")}</span>
                     </div>
                     <div className="flex justify-between text-xs text-text/70">
-                      <span>ยืมไปแล้ว:</span>
-                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">{item.borrowed} ชิ้น</span>
+                      <span>{tr("ยืมไปแล้ว:")}</span>
+                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">{item.borrowed} {tr("ชิ้น")}</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold text-text">
-                      <span>คงเหลือพร้อมยืม:</span>
+                      <span>{tr("คงเหลือพร้อมยืม:")}</span>
                       <span className={isLowStock ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}>
-                        {item.available} ชิ้น
+                        {item.available} {tr("ชิ้น")}
                       </span>
                     </div>
                   </div>

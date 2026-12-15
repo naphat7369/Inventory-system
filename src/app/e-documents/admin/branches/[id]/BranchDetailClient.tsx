@@ -1,6 +1,8 @@
 'use client';
 import { useTranslation } from '@/i18n/client';
-import Link from 'next/link'; import { useState } from 'react'; import { Building2, Network, UsersRound } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Building2, CheckCircle2, Loader2, Network, UsersRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { DEFAULT_S_HOTEL_LOGO_URL } from '@/lib/constants';
 type Department = { id: string; name: string; code: string; hodId: string | null; skipApprovalHead: boolean }; type User = { id: string; username: string; fullName: string | null; position: string | null; isActive: boolean; isApprover: boolean; isReviewer: boolean; isAllBranches: boolean; departmentId: string | null }; type Branch = { logoUrl: string | null; id: string; name: string; code: string; generalManagerId: string | null; departments: Department[]; users: User[] };
@@ -81,4 +83,75 @@ export function BranchDetailClient({ branch }: { branch: Branch }) {
   </div>;
 }
 function DepartmentRow({ branchId, department, approvers, generalManagerId }: { branchId: string; department: Department; approvers: User[]; generalManagerId: string | null }) {
-  const tr = useTranslation(); const [hodId, setHodId] = useState(department.hodId ?? ''); const [skipApprovalHead, setSkipApprovalHead] = useState(department.skipApprovalHead); const gm = approvers.find((user) => user.id === generalManagerId); const save = async () => { const response = await fetch(`/api/admin/departments/${department.id}/approval-config`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ branchId, hodId: hodId || null, skipApprovalHead }) }); if (!response.ok) alert(tr.message((await response.json()).error)); }; return <div className="grid md:grid-cols-[1fr_1fr_auto] gap-3 items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><div><b>{department.name}</b><div className="text-xs text-slate-500">{department.code}</div></div><div className="space-y-2"><select disabled={skipApprovalHead} className={selectClass} value={hodId} onChange={(e) => setHodId(e.target.value)}><option value="">{gm ? tr("ใช้ GM: {0}", gm.fullName ?? gm.username) : tr("ยังไม่มี HOD และยังไม่ได้กำหนด GM")}</option>{approvers.map((u) => <option key={u.id} value={u.id}>{u.fullName ?? u.username}</option>)}</select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={skipApprovalHead} onChange={(event) => setSkipApprovalHead(event.target.checked)}/>{tr("ข้าม HOD และ GM สำรอง")}</label></div><button onClick={() => void save()} className="px-4 py-2 rounded-lg bg-blue-600 text-white">{tr("บันทึก")}</button></div>; }
+  const tr = useTranslation();
+  const [hodId, setHodId] = useState(department.hodId ?? '');
+  const [skipApprovalHead, setSkipApprovalHead] = useState(department.skipApprovalHead);
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const gm = approvers.find(user => user.id === generalManagerId);
+  const saving = status === 'saving';
+  const saved = status === 'saved';
+
+  async function save() {
+    setStatus('saving');
+    try {
+      const response = await fetch(`/api/admin/departments/${department.id}/approval-config`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ branchId, hodId: hodId || null, skipApprovalHead }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.branchId !== branchId || result?.departmentId !== department.id) {
+        setError(result?.error || 'บันทึกไม่สำเร็จ');
+        setStatus('error');
+        return;
+      }
+      setStatus('saved');
+    } catch {
+      setError('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองอีกครั้ง');
+      setStatus('error');
+    }
+  }
+
+  return (
+    <div className="grid gap-3 items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800 md:grid-cols-[1fr_1fr_auto]">
+      <div>
+        <b>{department.name}</b>
+        <div className="text-xs text-slate-500">{department.code}</div>
+      </div>
+      <div className="min-w-0 space-y-2">
+        <select
+          aria-label={`HOD · ${department.name}`}
+          disabled={skipApprovalHead || saving}
+          className={`${selectClass} w-full`}
+          value={hodId}
+          onChange={event => { setHodId(event.target.value); setStatus('idle'); }}
+        >
+          <option value="">{gm ? tr("ใช้ GM: {0}", gm.fullName ?? gm.username) : tr("ยังไม่มี HOD และยังไม่ได้กำหนด GM")}</option>
+          {approvers.map(user => <option key={user.id} value={user.id}>{user.fullName ?? user.username}</option>)}
+        </select>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={skipApprovalHead} disabled={saving}
+            onChange={event => { setSkipApprovalHead(event.target.checked); setStatus('idle'); }} />
+          {tr("ข้าม HOD และ GM สำรอง")}
+        </label>
+      </div>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <button type="button" onClick={save} disabled={saving || saved}
+          className={`inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white md:w-36 ${
+            saved ? 'bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70'
+          }`}>
+          {saving && <Loader2 aria-hidden className="size-4 animate-spin" />}
+          {saved && <CheckCircle2 aria-hidden className="size-4" />}
+          <span className="sr-only">{department.name} · </span>
+          {saving ? tr('กำลังบันทึก...') : saved ? tr('บันทึกแล้ว') : tr('บันทึก')}
+        </button>
+      </div>
+      {status === 'error' && (
+        <p role="alert" className="text-sm font-medium text-rose-700 dark:text-rose-300 md:col-span-3">
+          {tr.message(error)}
+        </p>
+      )}
+    </div>
+  );
+}

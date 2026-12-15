@@ -3,6 +3,7 @@
 import { useTranslation } from '@/i18n/client';
 import { useMemo, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
+import { switchBranchGm } from '@/lib/edocuments/branch-gm';
 import { canApproveInBranch } from '@/lib/edocuments/chain';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,7 +11,7 @@ import {
   FilePlus2, FileType2, Loader2, Mail, Pencil, Plus, Save, Trash2, UserRoundCheck,
 } from 'lucide-react';
 
-type Branch = { id: string; name: string; code: string };
+type Branch = { id: string; name: string; code: string; generalManagerId?: string | null };
 type User = {
   id: string; fullName: string | null; username: string; position: string | null;
   branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[]; isApprover: boolean; isReviewer: boolean;
@@ -95,13 +96,6 @@ export function MemoTypesClient({ memoTypes, branches, departments }: { memoType
   );
 }
 
-export function MemoTypeEditor({ item, branches, users, departments }: { item: Item; branches: Branch[]; users: User[]; departments: Branch[] }) {
-  const eligibleUsers = users.filter((user) => (user.isApprover || user.isReviewer) && (item.branchId
-    ? canApproveInBranch(user, item.branchId)
-    : true));
-  return <div className="mt-6 space-y-5"><MemoTypeSettings item={item} branches={branches} departments={departments}/><ApproverOrder item={item} eligibleUsers={eligibleUsers} allUsers={users}/></div>;
-}
-
 function Summary({ label, value }: { label: string; value: number }) {
   const tr = useTranslation();
   return <div><div className="text-xl font-extrabold text-slate-800 dark:text-slate-100">{value}</div><div className="text-[11px] font-semibold text-slate-500">{tr(label)}</div></div>;
@@ -116,36 +110,17 @@ function DepartmentScope({ departments, departmentId }: { departments: Branch[];
   </select></Field>;
 }
 
-function MemoTypeSettings({ item, branches, departments }: { item: Item; branches: Branch[]; departments: Branch[] }) {
+export function MemoTypeEditor({ item, branches, users: allUsers, departments }: {
+  item: Item; branches: Branch[]; users: User[]; departments: Branch[];
+}) {
   const tr = useTranslation();
   const router = useRouter();
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    const data = new FormData(event.currentTarget);
-    const response = await fetch(`/api/admin/memo-types/${item.id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: data.get('name'), code: data.get('code'), description: data.get('description') || null,
-        branchId: data.get('branchId') || null, departmentId: data.get('departmentId') || null, sendPdfToIt: data.get('sendPdfToIt') === 'on',
-        isActive: data.get('isActive') === 'on',
-      }),
-    });
-    const body = await response.json().catch(() => ({}));
-    setSaving(false);
-    if (!response.ok) return setMessage({ type: 'error', text: body.error ?? 'บันทึกข้อมูล Memo Type ไม่สำเร็จ' });
-    setMessage({ type: 'success', text: 'บันทึกข้อมูล Memo Type แล้ว' });
-    router.refresh();
-  };
-  return <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950"><FileType2 className="h-5 w-5"/></span><div><h2 className="font-bold">{tr("ข้อมูล Memo Type")}</h2><p className="text-xs text-slate-500">{tr("ชื่อ รหัส สถานะ และขอบเขตสาขา")}</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label={tr("ชื่อประเภท Memo")} required><input required name="name" defaultValue={item.name} className={inputClass}/></Field><Field label={tr("รหัส")} required><input required name="code" defaultValue={item.code} className={inputClass}/></Field><Field label={tr("ขอบเขตสาขา")}><select name="branchId" defaultValue={item.branchId ?? ''} className={inputClass}><option value="">{tr("ทุกสาขา")}</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></Field><DepartmentScope departments={departments} departmentId={item.departmentId}/><Field label={tr("รายละเอียด")}><input name="description" defaultValue={item.description ?? ''} className={inputClass}/></Field></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>{tr("เปิดใช้งาน")}</label><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="sendPdfToIt" defaultChecked={item.sendPdfToIt} className="h-4 w-4 accent-blue-600"/><Mail className="h-4 w-4 text-slate-400"/>{tr("ส่ง PDF ให้ IT")}</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{tr.message(message.text)}</span>}<button disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : tr("บันทึกข้อมูล")}</button></div></div></form>;
-}
-
-function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligibleUsers: User[]; allUsers: User[] }) {
-  const tr = useTranslation();
-  const router = useRouter();
+  const [branchId, setBranchId] = useState(item.branchId ?? '');
+  const branchChanged = branchId !== (item.branchId ?? '');
+  const branch = branches.find(value => value.id === branchId);
+  const eligibleUsers = useMemo(() => allUsers.filter(user =>
+    (user.isApprover || user.isReviewer) && (!branchId || canApproveInBranch(user, branchId))
+  ), [allUsers, branchId]);
   const initialSteps = item.requiredApprovers.map((rule) => ({ userId: rule.approverId, stepType: rule.stepType === 'REVIEWER' ? 'REVIEWER' as const : 'APPROVER' as const }));
   const initialFilterIds = item.filterPermissions.map((permission) => permission.userId);
   const [steps, setSteps] = useState(initialSteps);
@@ -157,7 +132,52 @@ function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligible
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const existingById = useMemo(() => new Map(item.requiredApprovers.map((rule) => [rule.approverId, rule.approver])), [item.requiredApprovers]);
   const eligibleById = useMemo(() => new Map(eligibleUsers.map((user) => [user.id, user])), [eligibleUsers]);
-  const dirty = JSON.stringify(steps) !== JSON.stringify(initialSteps) || filterUserIds.join('|') !== initialFilterIds.join('|');
+  const workflowDirty = JSON.stringify(steps) !== JSON.stringify(initialSteps) || filterUserIds.join('|') !== initialFilterIds.join('|');
+
+  const dirty = workflowDirty || branchChanged;
+  const gm = branch?.generalManagerId ? eligibleById.get(branch.generalManagerId) : undefined;
+  const invalidWorkflow = steps.some(step => {
+    const user = eligibleById.get(step.userId);
+    return !user || !(step.stepType === 'REVIEWER' ? user.isReviewer : user.isApprover);
+  });
+
+  const changeBranch = (nextId: string) => {
+    setSteps(switchBranchGm(steps, branches, branchId, nextId));
+    setSelectedId('');
+    setBranchId(nextId);
+    setMessage(null);
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    if ((dirty && invalidWorkflow) || (workflowDirty && !steps.length)) {
+      setMessage({ type: 'error', text: 'กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก' });
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/admin/memo-types/${item.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'), code: data.get('code'), description: data.get('description') || null,
+          branchId: branchId || null, departmentId: data.get('departmentId') || null,
+          sendPdfToIt: data.get('sendPdfToIt') === 'on', isActive: data.get('isActive') === 'on',
+          ...(workflowDirty ? { workflow: { steps, filterUserIds } } : {}),
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) return setMessage({ type: 'error', text: body.error ?? 'บันทึกข้อมูล Memo Type ไม่สำเร็จ' });
+      setMessage({ type: 'success', text: workflowDirty ? 'บันทึกข้อมูลและลำดับอนุมัติแล้ว' : 'บันทึกข้อมูล Memo Type แล้ว' });
+      router.refresh();
+    } catch {
+      setMessage({ type: 'error', text: 'บันทึกข้อมูล Memo Type ไม่สำเร็จ' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const move = (index: number, direction: number) => {
     const target = index + direction;
@@ -168,7 +188,7 @@ function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligible
     setMessage(null);
   };
   const add = () => {
-    if (!selectedId || steps.some((step) => step.userId === selectedId)) return;
+    if (!eligibleById.has(selectedId) || steps.some((step) => step.userId === selectedId)) return;
     const selectedUser = eligibleById.get(selectedId);
     setSteps([...steps, { userId: selectedId, stepType: selectedUser?.isApprover ? 'APPROVER' : 'REVIEWER' }]);
     setSelectedId('');
@@ -209,9 +229,20 @@ function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligible
   const available = eligibleUsers.filter((user) => !steps.some((step) => step.userId === user.id));
 
   return (
+    <div className="space-y-5">
+    <form id="memo-type-settings" onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950"><FileType2 className="h-5 w-5"/></span><div><h2 className="font-bold">{tr("ข้อมูล Memo Type")}</h2><p className="text-xs text-slate-500">{tr("ชื่อ รหัส สถานะ และขอบเขตสาขา")}</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label={tr("ชื่อประเภท Memo")} required><input required name="name" defaultValue={item.name} className={inputClass}/></Field><Field label={tr("รหัส")} required><input required name="code" defaultValue={item.code} className={inputClass}/></Field><Field label={tr("ขอบเขตสาขา")}><select name="branchId" value={branchId} disabled={saving} onChange={event => changeBranch(event.target.value)} className={inputClass}><option value="">{tr("ทุกสาขา")}</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select>
+        {branchId && <span className="mt-1 block text-xs text-slate-500">
+          {gm ? tr("GM ประจำสาขา: {0}", gm.fullName || gm.username) : tr("ยังไม่กำหนด GM")}
+        </span>}
+      </Field><DepartmentScope departments={departments} departmentId={item.departmentId}/><Field label={tr("รายละเอียด")}><input name="description" defaultValue={item.description ?? ''} className={inputClass}/></Field></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>{tr("เปิดใช้งาน")}</label><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="sendPdfToIt" defaultChecked={item.sendPdfToIt} className="h-4 w-4 accent-blue-600"/><Mail className="h-4 w-4 text-slate-400"/>{tr("ส่ง PDF ให้ IT")}</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{tr.message(message.text)}</span>}<button disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : (branchChanged || workflowDirty ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึกข้อมูล"))}</button></div></div></form>
+    {branchChanged && invalidWorkflow && (
+      <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        {branchId && !gm ? tr("กรุณาเลือก GM สำหรับสาขานี้หรือตรวจสอบลำดับอนุมัติ") : tr("กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก")}
+      </p>
+    )}
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <header className="flex flex-col gap-4 border-b border-slate-100 p-5 dark:border-slate-800 sm:flex-row sm:items-start sm:justify-between">
-        <div><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{item.branch ? `${item.branch.name} (${item.branch.code})` : tr("ทุกสาขา")}</span><span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${item.sendPdfToIt ? 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}><Mail className="h-3.5 w-3.5"/>{item.sendPdfToIt ? tr("ส่ง PDF ให้ IT") : tr("ไม่ส่ง PDF ให้ IT")}</span></div></div>
+        <div><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{branch ? `${branch.name} (${branch.code})` : tr("ทุกสาขา")}</span><span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${item.sendPdfToIt ? 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}><Mail className="h-3.5 w-3.5"/>{item.sendPdfToIt ? tr("ส่ง PDF ให้ IT") : tr("ไม่ส่ง PDF ให้ IT")}</span></div></div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${item.isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}>{item.isActive ? '● Active' : tr("Inactive")}</span>
           {confirmDelete ? <><button type="button" onClick={() => void removeMemoType()} disabled={deleting} className="inline-flex h-9 items-center gap-2 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60">{deleting ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash2 className="h-4 w-4"/>}{deleting ? tr("กำลังลบ...") : tr("ยืนยันลบ")}</button><button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting} className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{tr("ยกเลิก")}</button></> : <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950"><Trash2 className="h-4 w-4"/>{tr("ลบประเภท")}</button>}
@@ -223,7 +254,7 @@ function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligible
         <div className="space-y-2">
           {steps.map((step, index) => {
             const id = step.userId;
-            const user = eligibleById.get(id) ?? existingById.get(id);
+            const user = eligibleById.get(id) ?? existingById.get(id) ?? allUsers.find(candidate => candidate.id === id);
             const valid = eligibleById.has(id) && Boolean(user) && (step.stepType === 'REVIEWER' ? Boolean(user?.isReviewer) : Boolean(user?.isApprover));
             return (
               <div key={id} className={`grid gap-3 rounded-xl border p-3 sm:grid-cols-[40px_minmax(0,1fr)_auto] sm:items-center ${valid ? 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/70' : 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30'}`}>
@@ -240,9 +271,10 @@ function ApproverOrder({ item, eligibleUsers, allUsers }: { item: Item; eligible
 
         <div className="mt-4 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><h3 className="font-bold">{tr("สิทธิ์ Filter Memo type นี้")}</h3><p className="mb-3 text-xs text-slate-500">{tr("ผู้ใช้ที่เลือกจะเห็น Memo type นี้ในตัวกรองกล่องงานอนุมัติ กด Ctrl เพื่อเลือกหลายคน")}</p><select multiple value={filterUserIds} onChange={(event) => setFilterUserIds(Array.from(event.target.selectedOptions, (option) => option.value))} className="min-h-36 w-full rounded-xl border border-slate-200 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-950">{allUsers.filter((user) => user.isApprover || user.isReviewer).map((user) => <option key={user.id} value={user.id}>{user.fullName ?? user.username} (@{user.username}) — {user.isApprover && user.isReviewer ? tr("Approver / Reviewer") : user.isApprover ? tr("Approver") : tr("Reviewer")}</option>)}</select></div>
 
-        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"><div className="min-h-5 text-sm">{message && <span className={`inline-flex items-center gap-2 font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.type === 'success' ? <CheckCircle2 className="h-4 w-4"/> : <AlertTriangle className="h-4 w-4"/>}{tr.message(message.text)}</span>}{!message && dirty && <span className="text-amber-600">{tr("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</span>}</div><button disabled={!steps.length || !dirty || saving} onClick={() => void save()} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : tr("บันทึก Workflow และสิทธิ์")}</button></div>
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"><div className="min-h-5 text-sm">{message && <span className={`inline-flex items-center gap-2 font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.type === 'success' ? <CheckCircle2 className="h-4 w-4"/> : <AlertTriangle className="h-4 w-4"/>}{tr.message(message.text)}</span>}{!message && dirty && <span className="text-amber-600">{tr("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</span>}</div><button disabled={!steps.length || !dirty || saving} type={branchChanged ? "submit" : "button"} form={branchChanged ? "memo-type-settings" : undefined} onClick={branchChanged ? undefined : () => void save()} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : branchChanged ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึก Workflow และสิทธิ์")}</button></div>
       </div>
     </section>
+    </div>
   );
 }
 

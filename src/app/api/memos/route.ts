@@ -1,3 +1,4 @@
+import { validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { getSession } from '@/lib/auth';
@@ -136,6 +137,8 @@ export async function POST(request: Request) {
       finalDepartmentId = departmentId;
     }
 
+    const scopeError = validateMemoBranchChoice(currentUser, finalDepartmentId, data.branchId);
+    if (scopeError) return NextResponse.json({ error: scopeError }, { status: 403 });
     const department = await prisma.department.findUnique({
       where: { id: finalDepartmentId },
       include: { branch: { select: { generalManagerId: true } } },
@@ -145,7 +148,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Department not found or inactive' }, { status: 400 });
     }
 
-    let finalBranchId: string | null = currentUser.branchId ?? department.branchId ?? null;
+    let finalBranchId: string | null = data.branchId ?? currentUser.branchId ?? department.branchId ?? null;
     let selectedMemoType: { departmentId: string | null; branchId: string | null; requiredApprovers: Array<{ approverId: string; stepType: string; approver: { branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[] } }> } | null = null;
     if (memoTypeId) {
       selectedMemoType = await prisma.memoType.findFirst({
@@ -153,7 +156,7 @@ export async function POST(request: Request) {
         include: { requiredApprovers: { select: { approverId: true, stepType: true, approver: { select: { branchId: true, isAllBranches: true, approvalBranchIds: true } } } } },
       });
       finalBranchId = resolveApprovalBranchId({
-        actorBranchId: currentUser.branchId,
+        actorBranchId: data.branchId ?? currentUser.branchId,
         memoTypeBranchId: selectedMemoType?.branchId,
         departmentBranchId: department.branchId,
         workflowUsers: selectedMemoType?.requiredApprovers.map((rule) => rule.approver),
@@ -167,10 +170,13 @@ export async function POST(request: Request) {
     }
     const branchDepartment = finalBranchId ? await prisma.branchDepartment.findUnique({
       where: { branchId_departmentId: { branchId: finalBranchId, departmentId: finalDepartmentId } },
-      include: { branch: { select: { generalManagerId: true } } },
+      include: { branch: { select: { generalManagerId: true, isActive: true } } },
     }) : null;
-    const configuredHodId = branchDepartment?.hodId ?? department.hodId;
-    const gmFallbackId = branchDepartment?.branch.generalManagerId ?? department.branch?.generalManagerId;
+    if (data.branchId && (!branchDepartment?.isActive || !branchDepartment.branch.isActive)) {
+      return NextResponse.json({ error: 'แผนกไม่อยู่ในสาขาที่เลือก' }, { status: 400 });
+    }
+    const configuredHodId = branchDepartment ? branchDepartment.hodId : department.hodId;
+    const gmFallbackId = branchDepartment ? branchDepartment.branch.generalManagerId : department.branch?.generalManagerId;
     const headApproverId = configuredHodId === currentUser.id ? gmFallbackId : configuredHodId ?? gmFallbackId;
     const signatureRuleError = validateRequiredMemoSignatures({
       signatures: signatures ?? [],
@@ -179,10 +185,6 @@ export async function POST(request: Request) {
       requiredApproverIds: selectedMemoType?.requiredApprovers?.filter((item) => item.stepType !== 'REVIEWER').map((item) => item.approverId) ?? [],
     });
     if (signatureRuleError) return NextResponse.json({ error: signatureRuleError }, { status: 400 });
-    // const branchDepartment = finalBranchId ? await prisma.branchDepartment.findUnique({ where: { branchId_departmentId: { branchId: finalBranchId, departmentId: finalDepartmentId } } }) : null;
-    // if (!finalBranchId || !branchDepartment?.isActive) {
-    //   return NextResponse.json({ error: 'Department is not configured for an active E-Documents branch' }, { status: 400 });
-    // }
 
     const branchBranding = finalBranchId ? await prisma.branch.findUnique({
       where: { id: finalBranchId },

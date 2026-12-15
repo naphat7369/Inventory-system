@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { canApproveInBranch } from './chain';
 import { requireAdmin } from './authorization';
 import { EDocumentsError } from './errors';
@@ -6,7 +6,7 @@ import { serializeAuditValue } from '../audit';
 import { cancelApprovalDigestJobs, ensureApprovalDigestJob, normalizeEmail } from './notification-service';
 
 const json = (value: unknown) => JSON.stringify(value);
-async function audit(prisma: PrismaClient, actorId: string, action: string, entity: string, entityId: string, oldValue: unknown, newValue: unknown) {
+async function audit(prisma: Prisma.TransactionClient, actorId: string, action: string, entity: string, entityId: string, oldValue: unknown, newValue: unknown) {
   await prisma.auditLog.create({ data: { module: 'E_DOCUMENTS', userId: actorId, action, entity, entityId, oldValue: serializeAuditValue(oldValue), newValue: serializeAuditValue(newValue) } });
 }
 
@@ -48,7 +48,7 @@ export async function updateUserApprovalConfig(prisma: PrismaClient, actorId: st
   const existing = await prisma.user.findUnique({ where: { id: userId } });
   if (!existing) throw new EDocumentsError('USER_NOT_FOUND', 'ไม่พบผู้ใช้', 404);
   const branchId = input.isAllBranches ? null : (input.branchId === undefined ? existing.branchId : input.branchId);
-  const departmentId = input.isAllBranches ? null : (input.departmentId === undefined ? existing.departmentId : input.departmentId);
+  const departmentId = input.departmentId === undefined ? existing.departmentId : input.departmentId;
   if (branchId && !(await prisma.branch.findFirst({ where: { id: branchId, isActive: true } }))) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขาที่เปิดใช้งาน');
   if (departmentId) {
     const department = await prisma.department.findFirst({ where: { id: departmentId, isActive: true } });
@@ -60,7 +60,7 @@ export async function updateUserApprovalConfig(prisma: PrismaClient, actorId: st
     throw new EDocumentsError('BRANCH_NOT_FOUND', 'กรุณาเลือกเฉพาะสาขาที่เปิดใช้งาน');
   }
   const normalizedInput = input.isAllBranches
-    ? { ...input, email: input.email === undefined ? undefined : normalizeEmail(input.email) || null, branchId: null, departmentId: null }
+    ? { ...input, email: input.email === undefined ? undefined : normalizeEmail(input.email) || null, branchId: null, approvalBranchIds: [] }
     : { ...input, approvalBranchIds, email: input.email === undefined ? undefined : normalizeEmail(input.email) || null };
   const emailChanged = input.email !== undefined && normalizeEmail(input.email) !== normalizeEmail(existing.email);
   const approvalStateChanged = (input.isActive !== undefined && input.isActive !== existing.isActive)
@@ -99,7 +99,7 @@ export async function updateDepartmentApprovalConfig(prisma: PrismaClient, actor
   return config;
 }
 
-async function validateMemoTypeDepartment(prisma: PrismaClient, departmentId?: string | null, branchId?: string | null) {
+async function validateMemoTypeDepartment(prisma: Prisma.TransactionClient, departmentId?: string | null, branchId?: string | null) {
   if (!departmentId) return;
   if (!(await prisma.department.findFirst({ where: { id: departmentId, isActive: true } }))) throw new EDocumentsError('DEPARTMENT_NOT_FOUND', 'ไม่พบแผนกที่เปิดใช้งาน');
   if (branchId && !(await prisma.branchDepartment.findFirst({ where: { branchId, departmentId, isActive: true } }))) {
@@ -116,16 +116,40 @@ export async function createMemoType(prisma: PrismaClient, actorId: string, inpu
   return memoType;
 }
 
-export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: { name?: string; code?: string; description?: string | null; branchId?: string | null; departmentId?: string | null; sendPdfToIt?: boolean; isActive?: boolean }) {
+type WorkflowStep = { userId: string; stepType: 'APPROVER' | 'REVIEWER' };
+
+export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: {
+  name?: string; code?: string; description?: string | null; branchId?: string | null;
+  departmentId?: string | null; sendPdfToIt?: boolean; isActive?: boolean;
+  workflow?: { steps: WorkflowStep[]; filterUserIds: string[] };
+}) {
   await requireAdmin(prisma, actorId);
-  const existing = await prisma.memoType.findUnique({ where: { id: memoTypeId } });
-  if (!existing) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
-  if (input.departmentId !== undefined || input.branchId !== undefined) {
-    await validateMemoTypeDepartment(prisma, input.departmentId === undefined ? existing.departmentId : input.departmentId, input.branchId === undefined ? existing.branchId : input.branchId);
-  }
-  const memoType = await prisma.memoType.update({ where: { id: memoTypeId }, data: { ...input, ...(input.code ? { code: input.code.toUpperCase() } : {}) } });
-  await audit(prisma, actorId, 'UPDATED', 'MEMO_TYPE', memoType.id, existing, memoType);
-  return memoType;
+  const { workflow, ...fields } = input;
+  return prisma.$transaction(async tx => {
+    const existing = await tx.memoType.findUnique({ where: { id: memoTypeId } });
+    if (!existing) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
+    const branchId = fields.branchId === undefined ? existing.branchId : fields.branchId;
+    if (fields.departmentId !== undefined || fields.branchId !== undefined) {
+      await validateMemoTypeDepartment(tx, fields.departmentId === undefined ? existing.departmentId : fields.departmentId, branchId);
+    }
+    if (branchId && branchId !== existing.branchId) {
+      const branch = await tx.branch.findFirst({ where: { id: branchId, isActive: true }, select: { id: true } });
+      if (!branch) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขาที่เปิดใช้งาน');
+    }
+    const memoType = await tx.memoType.update({
+      where: { id: memoTypeId }, data: { ...fields, ...(fields.code ? { code: fields.code.toUpperCase() } : {}) },
+    });
+    if (workflow) {
+      await replaceWorkflow(tx, actorId, memoTypeId, workflow.steps, workflow.filterUserIds);
+    } else if (branchId && branchId !== existing.branchId) {
+      const rules = await tx.memoTypeRequiredApprover.findMany({ where: { memoTypeId }, include: { approver: true } });
+      if (rules.some(rule => !canApproveInBranch(rule.approver, branchId))) {
+        throw new EDocumentsError('INVALID_REQUIRED_APPROVER', 'กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก');
+      }
+    }
+    await audit(tx, actorId, 'UPDATED', 'MEMO_TYPE', memoType.id, existing, memoType);
+    return memoType;
+  });
 }
 
 export async function deleteMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string) {
@@ -156,8 +180,12 @@ export async function deleteMemoType(prisma: PrismaClient, actorId: string, memo
   return { id: memoTypeId, deleted: true };
 }
 
-export async function setRequiredApprovers(prisma: PrismaClient, actorId: string, memoTypeId: string, steps: Array<{ userId: string; stepType: 'APPROVER' | 'REVIEWER' }>, filterUserIds: string[]) {
+export async function setRequiredApprovers(prisma: PrismaClient, actorId: string, memoTypeId: string, steps: WorkflowStep[], filterUserIds: string[]) {
   await requireAdmin(prisma, actorId);
+  return prisma.$transaction(tx => replaceWorkflow(tx, actorId, memoTypeId, steps, filterUserIds));
+}
+
+async function replaceWorkflow(prisma: Prisma.TransactionClient, actorId: string, memoTypeId: string, steps: WorkflowStep[], filterUserIds: string[]) {
   const memoType = await prisma.memoType.findUnique({ where: { id: memoTypeId } });
   if (!memoType) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
   const stepUserIds = steps.map((step) => step.userId);
@@ -174,16 +202,14 @@ export async function setRequiredApprovers(prisma: PrismaClient, actorId: string
   const filterUsers = await prisma.user.count({ where: { id: { in: filterUserIds }, isActive: true, OR: [{ isApprover: true }, { isReviewer: true }] } });
   if (filterUsers !== filterUserIds.length) throw new EDocumentsError('INVALID_FILTER_USER', 'ผู้ใช้ที่ได้รับสิทธิ์กรองต้อง Active และมีสิทธิ์ Approver หรือ Reviewer');
   const oldValue = await prisma.memoType.findUnique({ where: { id: memoTypeId }, include: { requiredApprovers: true, filterPermissions: true } });
-  const result = await prisma.$transaction(async (tx) => {
-    await tx.memoTypeRequiredApprover.deleteMany({ where: { memoTypeId } });
-    await tx.memoTypeFilterPermission.deleteMany({ where: { memoTypeId } });
-    await tx.memoTypeRequiredApprover.createMany({ data: steps.map((step, sortOrder) => ({ memoTypeId, approverId: step.userId, stepType: step.stepType, sortOrder })) });
-    if (filterUserIds.length) await tx.memoTypeFilterPermission.createMany({ data: filterUserIds.map((userId) => ({ memoTypeId, userId })) });
-    return tx.memoType.findUnique({ where: { id: memoTypeId }, include: {
-      requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } },
-      filterPermissions: { include: { user: true } },
-    } });
-  });
+  await prisma.memoTypeRequiredApprover.deleteMany({ where: { memoTypeId } });
+  await prisma.memoTypeFilterPermission.deleteMany({ where: { memoTypeId } });
+  await prisma.memoTypeRequiredApprover.createMany({ data: steps.map((step, sortOrder) => ({ memoTypeId, approverId: step.userId, stepType: step.stepType, sortOrder })) });
+  if (filterUserIds.length) await prisma.memoTypeFilterPermission.createMany({ data: filterUserIds.map((userId) => ({ memoTypeId, userId })) });
+  const result = await prisma.memoType.findUnique({ where: { id: memoTypeId }, include: {
+    requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } },
+    filterPermissions: { include: { user: true } },
+  } });
   await audit(prisma, actorId, 'UPDATED_MEMO_TYPE_WORKFLOW', 'MEMO_TYPE', memoTypeId, oldValue, result);
   return result;
 }

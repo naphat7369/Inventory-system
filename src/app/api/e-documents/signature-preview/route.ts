@@ -1,3 +1,4 @@
+import { validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
@@ -27,8 +28,11 @@ export async function GET(request: Request) {
     ]);
     if (!creator?.isActive) throw new EDocumentsError('USER_NOT_FOUND', 'ไม่พบผู้ใช้งานที่เปิดใช้งาน', 404);
     if (!department) throw new EDocumentsError('DEPARTMENT_NOT_FOUND', 'ไม่พบ Department ที่เปิดใช้งาน', 404);
+    const requestedBranchId = url.searchParams.get('branchId');
+    const scopeError = validateMemoBranchChoice(creator, departmentId, requestedBranchId);
+    if (scopeError) throw new EDocumentsError('INVALID_MEMO_SCOPE', scopeError, 403);
     const branchId = resolveApprovalBranchId({
-      actorBranchId: creator.branchId,
+      actorBranchId: requestedBranchId ?? creator.branchId,
       memoTypeBranchId: memoType?.branchId,
       departmentBranchId: department.branchId,
       workflowUsers: memoType?.requiredApprovers.map((rule) => rule.approver),

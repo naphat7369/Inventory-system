@@ -1,4 +1,5 @@
 import { getTranslation } from '@/i18n/server';
+import { canChangeMemoDepartment, memoFormDepartments, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { MemoForm } from '../../MemoForm';
@@ -50,7 +51,13 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
       select: { id: true, username: true, fullName: true, position: true, branchId: true, isAllBranches: true, branch: { select: { name: true, code: true } } },
     }),
     getAttachmentLimits(prisma),
-    prisma.branchDepartment.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } } }),
+    prisma.branchDepartment.findMany({
+      where: { isActive: true, branch: { isActive: true } },
+      select: {
+        departmentId: true, branchId: true, hodId: true, skipApprovalHead: true,
+        branch: { select: { generalManagerId: true, name: true, code: true } },
+      },
+    }),
   ]);
 
   if (!memo || memo.deletedAt !== null) {
@@ -81,26 +88,16 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
       </div>
       
       <MemoForm 
-        departments={departments.map((department) => {
-          const effectiveBranchId = memo.branchId ?? currentUser.branchId ?? department.branchId;
-          const branchDepartment = branchDepartments.find((item) => item.departmentId === department.id && item.branchId === effectiveBranchId);
-          const configuredHodId = branchDepartment?.hodId ?? department.hodId;
-          const gmFallbackId = branchDepartment?.branch.generalManagerId ?? department.branch?.generalManagerId;
-          const creatorIsHod = configuredHodId === (memo.createdById ?? currentUser.id);
-          return {
-            ...department,
-            branchId: effectiveBranchId,
-            skipApprovalHead: branchDepartment?.skipApprovalHead,
-            hodId: creatorIsHod ? gmFallbackId : configuredHodId ?? gmFallbackId,
-            headApproverSource: creatorIsHod
-              ? (gmFallbackId ? 'GM_FALLBACK' as const : null)
-              : configuredHodId ? 'HOD' as const : gmFallbackId ? 'GM_FALLBACK' as const : null,
-          };
+        departments={memoFormDepartments(departments, branchDepartments, {
+          creatorId: memo.createdById ?? currentUser.id,
+          branchId: memo.branchId ?? currentUser.branchId,
+          allBranches: isAdmin || currentUser.isAllBranches,
         })}
         initialData={memo} 
         isEdit={true} 
         userDepartmentId={currentUser.departmentId}
-        isAdmin={isAdmin}
+        isAdmin={canChangeMemoDepartment(currentUser)}
+        selectBranch={selectsMemoBranch(currentUser)}
         memoTypes={memoTypes}
         currentUser={{ id: currentUser.id, username: currentUser.username, fullName: currentUser.fullName, position: currentUser.position, branchId: currentUser.branchId }}
         approvers={approvers}

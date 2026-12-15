@@ -1416,5 +1416,16 @@
   "PENDING_REVIEW": "Pending review",
   "REVIEWED": "Reviewed",
   "CANCELED": "Canceled",
-  "ไม่สามารถแสดงไฟล์ {0} ได้": "Unable to display {0}."
+  "ไม่สามารถแสดงไฟล์ {0} ได้": "Unable to display {0}.",
+  "เลือกแผนกประจำเพื่อให้ผู้ใช้สร้าง Memo ในแผนกนี้ได้ทุกสาขา": "Assign a home department so this user can create memos for it across branches.",
+  "สาขาสำหรับ Memo": "Memo branch",
+  "กรุณาเลือกสาขาที่ต้องการสร้าง Memo": "Select a branch for this memo",
+  "สร้าง Memo ได้เฉพาะแผนกประจำบัญชี": "You can only create memos for your own department.",
+  "ไม่มีสิทธิ์เลือกสาขาสำหรับ Memo": "You cannot select a different memo branch.",
+  "ไม่สามารถเปลี่ยนสาขาของ Memo ที่บันทึกแล้ว": "The branch cannot be changed after saving the memo.",
+  "กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก": "Check the approvers and reviewers for the selected branch.",
+  "GM ประจำสาขา: {0}": "Branch GM: {0}",
+  "บันทึกข้อมูลและ Workflow": "Save details and workflow",
+  "บันทึกข้อมูลและลำดับอนุมัติแล้ว": "Details and workflow saved.",
+  "กรุณาเลือก GM สำหรับสาขานี้หรือตรวจสอบลำดับอนุมัติ": "Assign a GM for this branch or review the approval steps."
 }

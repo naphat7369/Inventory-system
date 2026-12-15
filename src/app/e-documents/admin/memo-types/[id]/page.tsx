@@ -27,7 +27,7 @@ export default async function MemoTypeEditPage({ params }: { params: Promise<{ i
         branch: { select: { name: true, code: true } },
       },
     }),
-    prisma.branch.findMany({ where: { isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, code: true } }),
+    prisma.branch.findMany({ where: { isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, code: true, generalManagerId: true } }),
     prisma.user.findMany({
       where: { isActive: true }, orderBy: [{ fullName: 'asc' }, { username: 'asc' }],
       select: {

@@ -65,11 +65,15 @@ export const createMemoTypeSchema = z.object({
   sendPdfToIt: z.boolean().default(false),
 }).strict();
 
-export const updateMemoTypeSchema = createMemoTypeSchema.partial().extend({ isActive: z.boolean().optional() }).strict();
 export const requiredApproversSchema = z.object({
   steps: z.array(z.object({ userId: id, stepType: z.enum(['APPROVER', 'REVIEWER']) }).strict()).min(1).max(20)
     .refine((items) => new Set(items.map((item) => item.userId)).size === items.length, 'Duplicate users'),
   filterUserIds: z.array(id).max(200).refine((items) => new Set(items).size === items.length, 'Duplicate filter users').default([]),
+}).strict();
+
+export const updateMemoTypeSchema = createMemoTypeSchema.partial().extend({
+  isActive: z.boolean().optional(),
+  workflow: requiredApproversSchema.optional(),
 }).strict();
 
 export const systemSettingsSchema = z.object({

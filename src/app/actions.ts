@@ -583,7 +583,7 @@ export async function createUser(formData: FormData) {
       passwordHash,
       mustChangePassword: automaticPassword,
       fullName,
-      departmentId: isAllBranches ? null : departmentId,
+      departmentId,
       phone,
       role,
       branchId,
@@ -664,7 +664,7 @@ export async function updateUser(
     updateData.isAllBranches = data.isAllBranches;
     if (data.isAllBranches) {
       updateData.branchId = null;
-      updateData.departmentId = null;
+      updateData.approvalBranchIds = [];
     }
   }
   if (data.isActive !== undefined) updateData.isActive = data.isActive;

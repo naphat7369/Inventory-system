@@ -1,3 +1,4 @@
+import { selectsMemoBranch, validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { getSession } from '@/lib/auth';
@@ -98,6 +99,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const effectiveDepartmentId = existing.status === 'DRAFT' && data.departmentId
       ? data.departmentId
       : existing.departmentId;
+    if (data.branchId != null && existing.branchId && data.branchId !== existing.branchId) {
+      return NextResponse.json({ error: 'ไม่สามารถเปลี่ยนสาขาของ Memo ที่บันทึกแล้ว' }, { status: 400 });
+    }
+    const requestedBranchId = data.branchId ?? (selectsMemoBranch(currentUser) ? existing.branchId : null);
+    const scopeError = validateMemoBranchChoice(currentUser, effectiveDepartmentId, requestedBranchId);
+    if (scopeError) return NextResponse.json({ error: scopeError }, { status: 403 });
     const effectiveMemoTypeId = data.memoTypeId === undefined ? existing.memoTypeId : data.memoTypeId;
     const [department, memoType] = await Promise.all([
       prisma.department.findUnique({
@@ -112,14 +119,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         : Promise.resolve(null),
     ]);
     const effectiveBranchId = existing.branchId ?? resolveApprovalBranchId({
-      actorBranchId: currentUser.branchId,
+      actorBranchId: requestedBranchId ?? currentUser.branchId,
       memoTypeBranchId: memoType?.branchId,
       departmentBranchId: department?.branchId,
       workflowUsers: memoType?.requiredApprovers.map((rule) => rule.approver),
     });
-    // const branchDepartment = department && effectiveBranchId
-    //   ? await prisma.branchDepartment.findUnique({ where: { branchId_departmentId: { branchId: effectiveBranchId, departmentId: department.id } } })
-    //   : null;
+    const branchDepartment = effectiveBranchId ? await prisma.branchDepartment.findUnique({
+      where: { branchId_departmentId: { branchId: effectiveBranchId, departmentId: effectiveDepartmentId } },
+      include: { branch: { select: { generalManagerId: true, isActive: true } } },
+    }) : null;
+    if (requestedBranchId && (!department?.isActive || !branchDepartment?.isActive || !branchDepartment.branch.isActive)) {
+      return NextResponse.json({ error: 'แผนกไม่อยู่ในสาขาที่เลือก' }, { status: 400 });
+    }
     if (!department) {
       return NextResponse.json({ error: 'Department is not configured for an active E-Documents branch' }, { status: 400 });
     }
@@ -168,13 +179,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     // Handle signatures update
     if (data.signatures) {
-      const branchDepartment = effectiveBranchId ? await prisma.branchDepartment.findUnique({
-        where: { branchId_departmentId: { branchId: effectiveBranchId, departmentId: effectiveDepartmentId } },
-        include: { branch: { select: { generalManagerId: true } } },
-      }) : null;
       const memoCreatorId = existing.createdById ?? currentUser.id;
-      const configuredHodId = branchDepartment?.hodId ?? department.hodId;
-      const gmFallbackId = branchDepartment?.branch.generalManagerId ?? department.branch?.generalManagerId;
+      const configuredHodId = branchDepartment ? branchDepartment.hodId : department.hodId;
+      const gmFallbackId = branchDepartment ? branchDepartment.branch.generalManagerId : department.branch?.generalManagerId;
       const headApproverId = configuredHodId === memoCreatorId ? gmFallbackId : configuredHodId ?? gmFallbackId;
       const signatureRuleError = validateRequiredMemoSignatures({
         signatures: data.signatures,

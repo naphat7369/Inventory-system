@@ -1,4 +1,5 @@
 import { getTranslation } from '@/i18n/server';
+import { canChangeMemoDepartment, memoFormDepartments, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -67,7 +68,13 @@ export default async function NewMemoPage() {
       select: { id: true, username: true, fullName: true, position: true, branchId: true, isAllBranches: true, branch: { select: { name: true, code: true } } },
     }),
     getAttachmentLimits(prisma),
-    prisma.branchDepartment.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } } }),
+    prisma.branchDepartment.findMany({
+      where: { isActive: true, branch: { isActive: true } },
+      select: {
+        departmentId: true, branchId: true, hodId: true, skipApprovalHead: true,
+        branch: { select: { generalManagerId: true, name: true, code: true } },
+      },
+    }),
     prisma.branch.findMany({ select: { id: true, logoAsset: { select: { url: true } } } }),
   ]);
 
@@ -83,24 +90,14 @@ export default async function NewMemoPage() {
       </div>
       
       <MemoForm 
-        departments={departments.map((department) => {
-          const effectiveBranchId = currentUser.branchId ?? department.branchId;
-          const branchDept = branchDepartments.find(b => b.departmentId === department.id && b.branchId === effectiveBranchId);
-          const configuredHodId = branchDept?.hodId ?? department.hodId;
-          const gmFallbackId = branchDept?.branch.generalManagerId ?? department.branch?.generalManagerId;
-          const creatorIsHod = configuredHodId === currentUser.id;
-          return {
-            ...department,
-            branchId: effectiveBranchId,
-            skipApprovalHead: branchDept?.skipApprovalHead,
-            hodId: creatorIsHod ? gmFallbackId : configuredHodId ?? gmFallbackId,
-            headApproverSource: creatorIsHod
-              ? (gmFallbackId ? 'GM_FALLBACK' as const : null)
-              : configuredHodId ? 'HOD' as const : gmFallbackId ? 'GM_FALLBACK' as const : null,
-          };
+        departments={memoFormDepartments(departments, branchDepartments, {
+          creatorId: currentUser.id,
+          branchId: currentUser.branchId,
+          allBranches: isAdmin || currentUser.isAllBranches,
         })}
         userDepartmentId={currentUser.departmentId}
-        isAdmin={isAdmin}
+        isAdmin={canChangeMemoDepartment(currentUser)}
+        selectBranch={selectsMemoBranch(currentUser)}
         memoTypes={memoTypes}
         branchLogoUrls={Object.fromEntries(branches.map((branch) => [branch.id, branch.logoAsset?.url ?? null]))}
         currentUser={{ id: currentUser.id, username: currentUser.username, fullName: currentUser.fullName, position: currentUser.position, branchId: currentUser.branchId }}

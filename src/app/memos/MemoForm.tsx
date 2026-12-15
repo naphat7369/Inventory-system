@@ -9,6 +9,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Save, Eye, Lock, Bookmark, BookmarkPl
 import Link from 'next/link';
 import { DEFAULT_S_HOTEL_LOGO_URL } from '@/lib/constants';
 import { resolveApprovalBranchId } from '@/lib/edocuments/chain';
+import { matchesMemoTypeScope } from '@/lib/edocuments/memo-form-scope';
 import { SignatureTemplateManager, SignatureTemplate } from './components/SignatureTemplateManager';
 import { SearchableSelect, type SearchableSelectOption } from './components/SearchableSelect';
 
@@ -100,6 +101,14 @@ async function uploadMemoAttachmentInChunks(memoId: string, file: File) {
 
 export type DepartmentItem = {
   id: string;
+  branchScopes: Array<{
+    name?: string;
+    code?: string;
+    branchId: string;
+    hodId: string | null;
+    skipApprovalHead?: boolean;
+    headApproverSource: 'HOD' | 'GM_FALLBACK' | null;
+  }>;
   name: string;
   nameEn?: string | null;
   code: string;
@@ -131,6 +140,7 @@ export type MemoUserItem = {
 };
 
 export type MemoInitialData = {
+  branchId?: string | null;
   id?: string;
   departmentId?: string;
   subHeader?: string | null;
@@ -165,6 +175,7 @@ export type MemoFormProps = {
   isEdit?: boolean;
   userDepartmentId?: string | null;
   isAdmin?: boolean;
+  selectBranch?: boolean;
   memoTypes?: MemoTypeItem[];
   currentUser: MemoUserItem;
   approvers?: MemoUserItem[];
@@ -185,7 +196,7 @@ const userDisplayName = (user: MemoUserItem) => user.fullName?.trim() || user.us
 const departmentHeader = (department?: DepartmentItem) =>
   (department?.nameEn?.trim() || department?.name?.trim() || '').toLocaleUpperCase('en-US');
 
-export function MemoForm({ departments, initialData, isEdit, userDepartmentId, isAdmin = false, memoTypes = [], branchLogoUrls = {}, currentUser, approvers = [], attachmentLimits = { maxFileMb: 20, maxTotalMb: 100 } }: MemoFormProps) {
+export function MemoForm({ departments, initialData, isEdit, userDepartmentId, isAdmin = false, selectBranch = false, memoTypes = [], branchLogoUrls = {}, currentUser, approvers = [], attachmentLimits = { maxFileMb: 20, maxTotalMb: 100 } }: MemoFormProps) {
   const tr = useTranslation();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -209,12 +220,15 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     : (userDepartmentId || (isAdmin ? (departments[0]?.id || '') : ''));
 
   const [departmentId, setDepartmentId] = useState(defaultDeptId);
+  const [branchId, setBranchId] = useState(selectBranch ? initialData?.branchId ?? '' : '');
+  const needsBranch = selectBranch && !branchId;
   const selectedDepartment = departments.find(d => d.id === departmentId);
   const [memoTypeId, setMemoTypeId] = useState(initialData?.memoTypeId || '');
-  const skipApprovalHead = selectedDepartment?.skipApprovalHead;
-  const availableMemoTypes = memoTypes.filter((type) =>
-    (!type.branchId || type.branchId === selectedDepartment?.branchId) && (!type.departmentId || type.departmentId === departmentId),
-  );
+  const availableMemoTypes = memoTypes.filter(type => matchesMemoTypeScope(type, selectedDepartment, branchId));
+  const selectedType = memoTypes.find(type => type.id === memoTypeId);
+  const headConfig = selectedDepartment?.branchScopes.find(scope => scope.branchId === (branchId || selectedType?.branchId))
+    ?? selectedDepartment;
+  const skipApprovalHead = needsBranch || headConfig?.skipApprovalHead;
   const approverOptions: SearchableSelectOption[] = approvers.map((approver) => ({
     value: approver.id,
     label: `${userDisplayName(approver)}${approver.position ? ` — ${approver.position}` : ''}${approver.isAllBranches ? ' (ทุกสาขา)' : approver.branch ? ` (${approver.branch.code})` : ''}`,
@@ -249,9 +263,8 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [attachmentSelectionMessage, setAttachmentSelectionMessage] = useState('');
   const [attachmentSelectionError, setAttachmentSelectionError] = useState('');
-  const userDept = departments.find(d => d.id === defaultDeptId);
-  const hod = approvers.find(a => a.id === userDept?.hodId);
-  const initialHeadSource = userDept?.headApproverSource ?? 'HOD';
+  const hod = approvers.find(a => a.id === headConfig?.hodId);
+  const initialHeadSource = headConfig?.headApproverSource ?? 'HOD';
 
   const [signatures, setSignatures] = useState<Signature[]>(
     initialData?.signatures && initialData.signatures.length > 0
@@ -275,9 +288,8 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
         .map((signature, sortOrder) => ({ ...signature, sortOrder })));
       return;
     }
-    const currentDept = departments.find(d => d.id === departmentId);
-    const newHod = approvers.find(a => a.id === currentDept?.hodId);
-    const headSource = currentDept?.headApproverSource ?? 'HOD';
+    const newHod = approvers.find(a => a.id === headConfig?.hodId);
+    const headSource = headConfig?.headApproverSource ?? 'HOD';
     
     setSignatures(prev => {
       if (!newHod || prev[0]?.approverId === newHod.id) return prev;
@@ -294,11 +306,11 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
       else newSigs.splice(1, 0, hodSignature);
       return newSigs.map((signature, index) => ({ ...signature, sortOrder: index }));
     });
-  }, [departmentId, departments, approvers, skipApprovalHead]);
+  }, [headConfig, approvers, skipApprovalHead]);
 
   const lockedSignatureReason = (signature: Signature, index: number) => {
     if (index === 0 || signature.source === 'CREATOR' || signature.role === 'นำเสนอโดย') return 'ผู้จัดทำ Memo';
-    if (!skipApprovalHead && (signature.source === 'HOD' || signature.source === 'GM_FALLBACK' || signature.approverId === selectedDepartment?.hodId)) return 'HOD/GM สำรอง';
+    if (!skipApprovalHead && (signature.source === 'HOD' || signature.source === 'GM_FALLBACK' || (headConfig?.hodId && signature.approverId === headConfig.hodId))) return 'HOD/GM สำรอง';
     if (signature.source === 'MEMO_TYPE_REQUIRED' || signature.sources?.some((item) => item.source === 'MEMO_TYPE_REQUIRED')) return 'ผู้อนุมัติบังคับ';
     return null;
   };
@@ -306,14 +318,13 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
   const isFinal = isEdit && initialData?.status === 'FINAL';
   const isCancelled = isEdit && initialData?.status === 'CANCELLED';
 
-  const brandingMemoType = memoTypes.find((type) => type.id === memoTypeId);
   const brandingBranchId = resolveApprovalBranchId({
-    actorBranchId: currentUser.branchId,
-    memoTypeBranchId: brandingMemoType?.branchId,
+    actorBranchId: branchId || currentUser.branchId,
+    memoTypeBranchId: selectedType?.branchId,
     departmentBranchId: selectedDepartment?.branchId,
-    workflowUsers: brandingMemoType?.requiredApprovers?.map((step) => step.approver),
+    workflowUsers: selectedType?.requiredApprovers?.map((step) => step.approver),
   });
-  const currentDisplayLogo = (isEdit ? initialData?.logoUrl : branchLogoUrls[brandingBranchId ?? '']) || DEFAULT_S_HOTEL_LOGO_URL;
+  const currentDisplayLogo = (isEdit ? initialData?.logoUrl : branchLogoUrls[needsBranch ? '' : brandingBranchId ?? '']) || DEFAULT_S_HOTEL_LOGO_URL;
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -351,13 +362,14 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     if (!isDirty) setIsDirty(true);
   };
 
-  const applyApprovalSignatures = async (typeId: string, deptId: string) => {
+  const applyApprovalSignatures = async (typeId: string, deptId: string, targetBranchId = branchId) => {
     if (!typeId || !deptId) return;
     const requestId = ++approvalPreviewRequestRef.current;
     setIsLoadingApprovalSignatures(true);
     setApprovalSignatureError('');
     try {
       const params = new URLSearchParams({ memoTypeId: typeId, departmentId: deptId });
+      if (targetBranchId) params.set('branchId', targetBranchId);
       const response = await fetch(`/api/e-documents/signature-preview?${params.toString()}`);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'ไม่สามารถสร้างรายการลายเซ็นจาก Approval Chain ได้');
@@ -377,7 +389,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     }
   };
 
-  const resetToManualSignatures = (keepHead = !skipApprovalHead) => {
+  const resetToManualSignatures = (keepHead: boolean) => {
     setSignatures((current) => {
       const systemSignatures = current.filter((signature, index) => {
         if (index === 0 || signature.source === 'CREATOR') return true;
@@ -406,7 +418,23 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     } else {
       approvalPreviewRequestRef.current += 1;
       setIsLoadingApprovalSignatures(false);
-      resetToManualSignatures();
+      resetToManualSignatures(!selectedDepartment?.skipApprovalHead && headConfig?.hodId === selectedDepartment?.hodId);
+    }
+  };
+
+  const handleBranchChange = (nextId: string) => {
+    setBranchId(nextId);
+    handleChange();
+    approvalPreviewRequestRef.current += 1;
+    setIsLoadingApprovalSignatures(false);
+    setApprovalSignatureSource(null);
+    setApprovalSignatureError('');
+    setApprovalWorkflow([]);
+    resetToManualSignatures(false);
+    if (nextId && selectedType && matchesMemoTypeScope(selectedType, selectedDepartment, nextId)) {
+      void applyApprovalSignatures(selectedType.id, departmentId, nextId);
+    } else {
+      setMemoTypeId('');
     }
   };
 
@@ -414,9 +442,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     setDepartmentId(newDeptId);
     handleChange();
     const dept = departments.find(d => d.id === newDeptId);
-    const selectedType = memoTypes.find((type) => type.id === memoTypeId);
-    if ((selectedType?.branchId && selectedType.branchId !== dept?.branchId)
-      || (selectedType?.departmentId && selectedType.departmentId !== newDeptId)) {
+    if (selectedType && !matchesMemoTypeScope(selectedType, dept)) {
       approvalPreviewRequestRef.current += 1;
       setIsLoadingApprovalSignatures(false);
       setMemoTypeId('');
@@ -616,6 +642,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
     try {
       const payload = {
         departmentId,
+        ...(selectBranch ? { branchId } : {}),
         memoTypeId: memoTypeId || null,
         subHeader: subHeader.trim().toLocaleUpperCase('en-US'),
         documentDate,
@@ -831,6 +858,23 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <p className="text-[11px] text-gray-500 mt-1">{tr("ดึงจากชื่อภาษาอังกฤษของ Department อัตโนมัติ และแสดงเป็นตัวพิมพ์ใหญ่")}</p>
           </div>
 
+          {selectBranch && (
+            <label className="block text-sm font-medium md:col-span-2">
+              {tr("สาขาสำหรับ Memo")} <span className="text-red-500">*</span>
+              <select
+                name="branchId" required value={branchId}
+                disabled={Boolean(initialData?.branchId) || isCancelled || isFinal}
+                onChange={event => handleBranchChange(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 disabled:opacity-70 dark:border-slate-600 dark:bg-slate-800"
+              >
+                <option value="">{tr("กรุณาเลือกสาขาที่ต้องการสร้าง Memo")}</option>
+                {selectedDepartment?.branchScopes.map(scope => (
+                  <option key={scope.branchId} value={scope.branchId}>{scope.name} ({scope.code})</option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               {tr("ประเภท Memo สำหรับ E‑Documents")} <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">{tr("ไม่บังคับ")}</span>
@@ -838,7 +882,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <select
               value={memoTypeId}
               onChange={(event) => handleMemoTypeChange(event.target.value)}
-              disabled={isFinal || isCancelled}
+              disabled={needsBranch || isFinal || isCancelled}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
             >
               <option value="">{tr("ไม่ใช้ประเภท E‑Documents — กำหนดรายชื่อผู้เซ็นเอง")}</option>
@@ -1188,7 +1232,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <button
               type="button"
               onClick={(e) => handleSubmit(e, false)}
-              disabled={loading || !departmentId || !subject || !content}
+              disabled={loading || needsBranch || isLoadingApprovalSignatures || !departmentId || !subject || !content}
               className="px-6 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
             >
               <Save size={18} /> {isEdit ? tr("Save Changes") : tr("Save Draft")}
@@ -1196,7 +1240,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <button
               type="button"
               onClick={(e) => handleSubmit(e, true)}
-              disabled={loading || !departmentId || !subject || !content}
+              disabled={loading || needsBranch || isLoadingApprovalSignatures || !departmentId || !subject || !content}
               className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
             >
               <Eye size={18} /> {tr("Save & Preview")}

@@ -230,7 +230,6 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
           <BranchPicker branches={branches} selected={branchId === '__ALL__' ? ['__ALL__'] : [...(branchId ? [branchId] : []), ...approvalBranchIds.filter((id) => id !== branchId)]}
             onChange={(ids) => {
               const [primary = '', ...extra] = ids;
-              if (primary !== branchId) setDepartmentId('');
               setBranchId(primary);
               setApprovalBranchIds(extra);
             }}/>
@@ -244,7 +243,7 @@ export function EditUserModal({ isOpen, onClose, user, departments = [], branche
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden dark:text-slate-100 font-medium"
             >
               <option value="">{tr("-- ไม่ระบุแผนก --")}</option>
-              {departments.filter(() => branchId !== '__ALL__').map((d) => (
+              {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} ({d.code})
                 </option>

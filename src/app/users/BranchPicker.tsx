@@ -30,7 +30,7 @@ export function BranchPicker({ branches, selected, onChange, formFields = false 
           </label>
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">{tr("สาขาที่เลือกแรกเป็นสาขาหลัก สาขาอื่นใช้อนุมัติและตรวจสอบ Memo")}</p>
+      <p className="mt-2 text-xs text-slate-500">{all ? tr("เลือกแผนกประจำเพื่อให้ผู้ใช้สร้าง Memo ในแผนกนี้ได้ทุกสาขา") : tr("สาขาที่เลือกแรกเป็นสาขาหลัก สาขาอื่นใช้อนุมัติและตรวจสอบ Memo")}</p>
     </fieldset>
   );
 }

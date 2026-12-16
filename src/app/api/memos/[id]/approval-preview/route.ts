@@ -1,7 +1,8 @@
+import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { buildApprovalChain, ApprovalRuleError } from '@/lib/edocuments/chain';
+import { buildApprovalChain, resolveSavedWorkflow, ApprovalRuleError } from '@/lib/edocuments/chain';
 import { eDocumentsErrorResponse } from '@/lib/edocuments/http';
 import { EDocumentsError } from '@/lib/edocuments/errors';
 
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       include: {
         department: { include: { hod: true, branch: { include: { generalManager: true } } } },
         branch: { include: { generalManager: true } },
-        memoType: { include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } } } },
+        memoType: { include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { position: { select: { name: true } }, approver: true } } } },
         signatures: { orderBy: { sortOrder: 'asc' }, include: { approver: true } },
       },
     });
@@ -32,6 +33,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (memo.memoType?.departmentId && memo.memoType.departmentId !== memo.departmentId) {
       throw new EDocumentsError('MEMO_TYPE_WRONG_DEPARTMENT', 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้');
     }
+    if (memo.memoType?.branchId && memo.memoType.branchId !== branch.id) {
+      throw new EDocumentsError('MEMO_TYPE_WRONG_BRANCH', 'Memo Type นี้ไม่สามารถใช้กับสาขาของผู้สร้างได้');
+    }
     const unresolvedManualSigner = memo.signatures.find((signature) =>
       signature.role !== 'นำเสนอโดย' && Boolean(signature.name?.trim()) && !signature.approver,
     );
@@ -42,21 +46,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       );
     }
     try {
+      const { required, manual } = resolveSavedWorkflow({
+        rules: memo.memoType?.requiredApprovers ?? [], gm: branch.generalManager,
+        hod: branchDepartment.hod, skipApprovalHead: branchDepartment.skipApprovalHead,
+        holders: await positionUsers(prisma, memo.memoType?.requiredApprovers, branch.id),
+        branchId: branch.id, creatorId: String(session.id), signatures: memo.signatures,
+      });
       const chain = buildApprovalChain({
         creatorId: String(session.id), branchId: branch.id,
         skipApprovalHead: branchDepartment.skipApprovalHead,
         hod: branchDepartment.hod,
         gmFallback: branch.generalManager,
-        userAdded: memo.signatures
-          .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver
-            && !(branchDepartment.skipApprovalHead && memo.memoType?.requiredApprovers.some((rule) => rule.approverId === signature.approverId)))
-          .map((signature) => ({
-            approver: signature.approver!, source: 'USER_ADDED', referenceId: signature.id,
-          })),
-        required: (memo.memoType?.requiredApprovers ?? []).map((rule) => ({
-          approver: rule.approver, source: 'MEMO_TYPE_REQUIRED', referenceId: rule.id,
-          stepType: rule.stepType === 'REVIEWER' ? 'REVIEWER' as const : 'APPROVER' as const,
-        })),
+        userAdded: manual,
+        required,
       });
       return NextResponse.json({
         memoType: memo.memoType

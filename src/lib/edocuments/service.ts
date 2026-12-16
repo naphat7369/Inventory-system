@@ -1,7 +1,8 @@
+import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { createHash } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { formatInTimeZone } from 'date-fns-tz';
-import { canApproveInBranch, buildApprovalChain, ApprovalRuleError, type CandidateWithSource } from './chain';
+import { canApproveInBranch, buildApprovalChain, resolveSavedWorkflow, ApprovalRuleError, type CandidateWithSource } from './chain';
 import { pdfJobKey, runIdempotentTransaction } from './idempotency';
 import { assertMemoTransition, canReplaceApprover } from './lifecycle';
 import { EDocumentsError } from './errors';
@@ -45,7 +46,7 @@ export async function submitMemo(prisma: PrismaClient, input: {
       include: {
         department: { include: { hod: true, branch: { include: { generalManager: true } } } },
         branch: { include: { generalManager: true } },
-        memoType: { include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } } } },
+        memoType: { include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { position: { select: { name: true } }, approver: true } } } },
         signatures: { orderBy: { sortOrder: 'asc' }, include: { approver: true } },
         attachments: { orderBy: { createdAt: 'asc' } },
         approvalRounds: { orderBy: { roundNumber: 'desc' }, take: 1 },
@@ -110,17 +111,14 @@ export async function submitMemo(prisma: PrismaClient, input: {
         `กรุณาเลือกผู้อนุมัติ “${unresolvedManualSigner.name}” จาก Dropdown ใหม่ก่อนส่งอนุมัติ`,
       );
     }
-    const manualApprovers: CandidateWithSource[] = memo.signatures
-      .filter((signature) => signature.role !== 'นำเสนอโดย' && signature.approver
-        && !(branchDepartment.skipApprovalHead && memo.memoType?.requiredApprovers.some((rule) => rule.approverId === signature.approverId)))
-      .map((signature) => ({
-        approver: signature.approver!,
-        source: 'USER_ADDED' as const,
-        referenceId: signature.id,
-      }));
-
     let chain;
     try {
+      const { required, manual } = resolveSavedWorkflow({
+        rules: memo.memoType?.requiredApprovers ?? [], gm: branch.generalManager,
+        hod: branchDepartment.hod, skipApprovalHead: branchDepartment.skipApprovalHead,
+        holders: await positionUsers(tx, memo.memoType?.requiredApprovers, branch.id),
+        branchId: branch.id, creatorId: input.actorId, signatures: memo.signatures,
+      });
       chain = buildApprovalChain({
         creatorId: input.actorId,
         branchId: branch.id,
@@ -129,13 +127,10 @@ export async function submitMemo(prisma: PrismaClient, input: {
         gmFallback: branch.generalManager,
         template: template?.items.map((item) => mapped(item.approverId, 'TEMPLATE', template.id)),
         userAdded: [
-          ...manualApprovers,
+          ...manual,
           ...(input.userAddedApproverIds ?? []).map((id) => mapped(id, 'USER_ADDED')),
         ],
-        required: (memo.memoType?.requiredApprovers ?? []).map((item) => ({
-          approver: item.approver, source: 'MEMO_TYPE_REQUIRED', referenceId: item.id,
-          stepType: item.stepType === 'REVIEWER' ? 'REVIEWER' as const : 'APPROVER' as const,
-        })),
+        required,
       });
     } catch (error) {
       if (error instanceof ApprovalRuleError) throw new EDocumentsError(error.code, error.message);
@@ -246,10 +241,14 @@ export async function approveCurrentStep(prisma: PrismaClient, input: {
       // Approval is committed independently of the asynchronous PDF lifecycle.
       await tx.memo.update({ where: { id: memo.id }, data: { status: 'APPROVED', approvalStatus: 'APPROVED', pdfStatus: 'PENDING', pdfErrorCode: null } });
       await tx.memoApprovalRound.update({ where: { id: round.id }, data: { status: 'COMPLETED', closedAt: new Date() } });
+      // Freeze the list at approval. Re-rendering an old memo must not add new recipients.
+      const recipients = memo.memoTypeId ? await tx.memoTypePdfRecipient.findMany({
+        where: { memoTypeId: memo.memoTypeId, user: { isActive: true } }, select: { userId: true },
+      }) : [];
       const key = pdfJobKey(memo.id, step.memoVersionId);
       await tx.backgroundJob.upsert({ where: { idempotencyKey: key }, update: {}, create: {
         type: 'GENERATE_OFFICIAL_PDF', idempotencyKey: key, memoId: memo.id,
-        payload: json({ memoId: memo.id, memoVersionId: step.memoVersionId }),
+        payload: json({ memoId: memo.id, memoVersionId: step.memoVersionId, pdfRecipientIds: recipients.map(row => row.userId) }),
       } });
     }
     await tx.auditLog.create({ data: { module: 'E_DOCUMENTS', action: isReviewer ? 'REVIEWED_STEP' : 'APPROVED_STEP', entity: 'MEMO_APPROVAL_STEP', entityId: step.id, userId: input.actorId, details: input.idempotencyKey } });

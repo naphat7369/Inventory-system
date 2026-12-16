@@ -1,3 +1,4 @@
+import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { selectsMemoBranch, validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { PrismaClient, Prisma } from '@prisma/client';
@@ -5,7 +6,7 @@ import { getSession } from '@/lib/auth';
 import { promises as fs } from 'node:fs';
 import { memoAttachmentPath } from '@/lib/memo-attachments';
 import { validateRequiredMemoSignatures } from '@/lib/memo-signature-rules';
-import { resolveApprovalBranchId } from '@/lib/edocuments/chain';
+import { approvalCandidateSelect, ApprovalRuleError, resolveApprovalBranchId, resolveMemoTypeSteps } from '@/lib/edocuments/chain';
 
 const prisma = new PrismaClient();
 const uploadReadyHeaders = { 'Cache-Control': 'no-store', Connection: 'close' };
@@ -114,7 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       effectiveMemoTypeId
         ? prisma.memoType.findFirst({
             where: { id: effectiveMemoTypeId, isActive: true },
-            include: { requiredApprovers: { select: { approverId: true, stepType: true, approver: { select: { branchId: true, isAllBranches: true, approvalBranchIds: true } } } } },
+            include: { requiredApprovers: { include: { position: { select: { name: true } }, approver: { select: approvalCandidateSelect } } } },
           })
         : Promise.resolve(null),
     ]);
@@ -122,11 +123,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       actorBranchId: requestedBranchId ?? currentUser.branchId,
       memoTypeBranchId: memoType?.branchId,
       departmentBranchId: department?.branchId,
-      workflowUsers: memoType?.requiredApprovers.map((rule) => rule.approver),
+      workflowUsers: memoType?.requiredApprovers.flatMap(rule => rule.approver ? [rule.approver] : []),
     });
     const branchDepartment = effectiveBranchId ? await prisma.branchDepartment.findUnique({
       where: { branchId_departmentId: { branchId: effectiveBranchId, departmentId: effectiveDepartmentId } },
-      include: { branch: { select: { generalManagerId: true, isActive: true } } },
+      include: { branch: { select: { generalManagerId: true, isActive: true, generalManager: { select: approvalCandidateSelect } } } },
     }) : null;
     if (requestedBranchId && (!department?.isActive || !branchDepartment?.isActive || !branchDepartment.branch.isActive)) {
       return NextResponse.json({ error: 'แผนกไม่อยู่ในสาขาที่เลือก' }, { status: 400 });
@@ -187,7 +188,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         signatures: data.signatures,
         creatorId: memoCreatorId,
         headApproverId: branchDepartment?.skipApprovalHead ? null : headApproverId,
-        requiredApproverIds: memoType?.requiredApprovers.filter((item) => item.stepType !== 'REVIEWER').map((item) => item.approverId) ?? [],
+        requiredApproverIds: resolveMemoTypeSteps(
+          memoType?.requiredApprovers ?? [], branchDepartment?.branch.generalManager ?? null, effectiveBranchId ?? '',
+          await positionUsers(prisma, memoType?.requiredApprovers, effectiveBranchId),
+        ).filter(step => step.stepType !== 'REVIEWER').map(step => step.approver.id),
       });
       if (signatureRuleError) return NextResponse.json({ error: signatureRuleError }, { status: 400 });
       updateData.signatures = {
@@ -210,6 +214,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     return NextResponse.json(memo, { headers: uploadReadyHeaders });
   } catch (error) {
+    if (error instanceof ApprovalRuleError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error('Error updating memo:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

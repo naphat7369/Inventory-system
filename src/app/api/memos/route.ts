@@ -1,10 +1,11 @@
+import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { getSession } from '@/lib/auth';
 import { DEFAULT_S_HOTEL_LOGO_URL } from '@/lib/constants';
 import { validateRequiredMemoSignatures } from '@/lib/memo-signature-rules';
-import { resolveApprovalBranchId } from '@/lib/edocuments/chain';
+import { approvalCandidateSelect, ApprovalRuleError, resolveApprovalBranchId, resolveMemoTypeSteps } from '@/lib/edocuments/chain';
 
 const prisma = new PrismaClient();
 
@@ -149,17 +150,16 @@ export async function POST(request: Request) {
     }
 
     let finalBranchId: string | null = data.branchId ?? currentUser.branchId ?? department.branchId ?? null;
-    let selectedMemoType: { departmentId: string | null; branchId: string | null; requiredApprovers: Array<{ approverId: string; stepType: string; approver: { branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[] } }> } | null = null;
+    const selectedMemoType = memoTypeId ? await prisma.memoType.findFirst({
+      where: { id: memoTypeId, isActive: true },
+      include: { requiredApprovers: { include: { position: { select: { name: true } }, approver: { select: approvalCandidateSelect } } } },
+    }) : null;
     if (memoTypeId) {
-      selectedMemoType = await prisma.memoType.findFirst({
-        where: { id: memoTypeId, isActive: true },
-        include: { requiredApprovers: { select: { approverId: true, stepType: true, approver: { select: { branchId: true, isAllBranches: true, approvalBranchIds: true } } } } },
-      });
       finalBranchId = resolveApprovalBranchId({
         actorBranchId: data.branchId ?? currentUser.branchId,
         memoTypeBranchId: selectedMemoType?.branchId,
         departmentBranchId: department.branchId,
-        workflowUsers: selectedMemoType?.requiredApprovers.map((rule) => rule.approver),
+        workflowUsers: selectedMemoType?.requiredApprovers.flatMap(rule => rule.approver ? [rule.approver] : []),
       });
       if (!selectedMemoType || (selectedMemoType.branchId && selectedMemoType.branchId !== finalBranchId)) {
         return NextResponse.json({ error: 'Memo Type is inactive or unavailable for this branch' }, { status: 400 });
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
     }
     const branchDepartment = finalBranchId ? await prisma.branchDepartment.findUnique({
       where: { branchId_departmentId: { branchId: finalBranchId, departmentId: finalDepartmentId } },
-      include: { branch: { select: { generalManagerId: true, isActive: true } } },
+      include: { branch: { select: { generalManagerId: true, isActive: true, generalManager: { select: approvalCandidateSelect } } } },
     }) : null;
     if (data.branchId && (!branchDepartment?.isActive || !branchDepartment.branch.isActive)) {
       return NextResponse.json({ error: 'แผนกไม่อยู่ในสาขาที่เลือก' }, { status: 400 });
@@ -182,7 +182,10 @@ export async function POST(request: Request) {
       signatures: signatures ?? [],
       creatorId: currentUser.id,
       headApproverId: branchDepartment?.skipApprovalHead ? null : headApproverId,
-      requiredApproverIds: selectedMemoType?.requiredApprovers?.filter((item) => item.stepType !== 'REVIEWER').map((item) => item.approverId) ?? [],
+      requiredApproverIds: resolveMemoTypeSteps(
+        selectedMemoType?.requiredApprovers ?? [], branchDepartment?.branch.generalManager ?? null, finalBranchId ?? '',
+        await positionUsers(prisma, selectedMemoType?.requiredApprovers, finalBranchId),
+      ).filter(step => step.stepType !== 'REVIEWER').map(step => step.approver.id),
     });
     if (signatureRuleError) return NextResponse.json({ error: signatureRuleError }, { status: 400 });
 
@@ -233,6 +236,7 @@ export async function POST(request: Request) {
       headers: { 'Cache-Control': 'no-store', Connection: 'close' },
     });
   } catch (error) {
+    if (error instanceof ApprovalRuleError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error('Error creating memo:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

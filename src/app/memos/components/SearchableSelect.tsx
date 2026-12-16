@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslation } from '@/i18n/client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
 export type SearchableSelectOption = {
@@ -19,20 +19,18 @@ type Props = {
   required?: boolean;
   ariaLabel: string;
   compact?: boolean;
+  emptyText?: string;
 };
 
-export function SearchableSelect({ value, options, onChange, placeholder, disabled = false, required = false, ariaLabel, compact = false }: Props) {
+export function SearchableSelect({ value, options, onChange, placeholder, disabled = false, required = false, ariaLabel, emptyText, compact = false }: Props) {
   const tr = useTranslation();
+  const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const selected = options.find((option) => option.value === value);
-
-  useEffect(() => {
-    if (!open) setQuery(selected?.label ?? value);
-  }, [open, selected?.label, value]);
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -62,39 +60,52 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
         <input
           ref={inputRef}
           type="text"
-          value={query}
+          value={open ? query : selected?.label ?? value}
           disabled={disabled}
           required={required && !value}
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && filtered[activeIndex] ? listId + '-' + activeIndex : undefined}
           aria-autocomplete="list"
           autoComplete="off"
           placeholder={placeholder}
+          onBlur={() => setOpen(false)}
+          onClick={() => { if (!open) { setOpen(true); setQuery(''); setActiveIndex(0); } }}
           onFocus={() => { setOpen(true); setQuery(''); setActiveIndex(0); }}
           onChange={(event) => { setQuery(event.target.value); onChange(''); setOpen(true); setActiveIndex(0); }}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setActiveIndex((index) => Math.min(index + 1, filtered.length - 1)); }
-            if (event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex((index) => Math.max(index - 1, 0)); }
-            if (event.key === 'Enter' && open && filtered[activeIndex]) { event.preventDefault(); choose(filtered[activeIndex]); }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              const direction = event.key === 'ArrowDown' ? 1 : -1;
+              const next = open ? Math.max(0, Math.min(activeIndex + direction, filtered.length - 1)) : 0;
+              if (!open) setQuery('');
+              setOpen(true);
+              setActiveIndex(next);
+              document.getElementById(listId + '-' + next)?.scrollIntoView({ block: 'nearest' });
+            }
+            if (event.key === 'Enter' && open && !event.nativeEvent.isComposing) { event.preventDefault(); if (filtered[activeIndex]) choose(filtered[activeIndex]); }
             if (event.key === 'Escape') { setOpen(false); setQuery(selected?.label ?? value); }
           }}
           className={`w-full rounded-lg border border-gray-300 bg-white pl-9 pr-9 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 ${compact ? 'py-1.5' : 'py-2'}`}
         />
-        <button type="button" disabled={disabled} onClick={() => { setOpen((current) => !current); setQuery(''); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none dark:hover:bg-slate-700" aria-label={tr("เปิดรายการ")}>
+        <button type="button" disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => { setOpen((current) => !current); setQuery(''); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none dark:hover:bg-slate-700" aria-label={tr("เปิดรายการ")}>
           <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
 
       {open && !disabled && (
-        <div role="listbox" className="absolute z-40 mt-1 max-h-64 w-full min-w-[280px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div id={listId} role="listbox" aria-label={ariaLabel} className="absolute z-40 mt-1 max-h-64 w-full min-w-[280px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           {filtered.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-slate-500">{tr("ไม่พบผู้อนุมัติที่ค้นหา")}</div>
+            <div className="px-3 py-6 text-center text-xs text-slate-500">{emptyText ?? tr("ไม่พบผู้อนุมัติที่ค้นหา")}</div>
           ) : filtered.map((option, index) => (
             <button
               key={`${option.value}-${index}`}
               type="button"
               role="option"
+              id={listId + '-' + index}
+              tabIndex={-1}
               aria-selected={option.value === value}
               onMouseEnter={() => setActiveIndex(index)}
               onMouseDown={(event) => event.preventDefault()}

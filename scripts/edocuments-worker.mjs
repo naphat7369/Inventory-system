@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { SignJWT } from 'jose';
 import nodemailer from 'nodemailer';
 import puppeteer from 'puppeteer-core';
+import { queuePdfCopies, canSendPdfCopy } from './edocuments-pdf-recipients.mjs';
 import { renderEmail } from './edocuments-email-templates.mjs';
 
 const prisma = new PrismaClient();
@@ -207,7 +208,21 @@ async function processEmailDelivery(delivery) {
   let attachmentTooLarge = false;
   let artifact = null;
   if (officialTemplate) {
-    artifact = memo.pdfArtifacts[0];
+    if (payload.pdfCopyTypeId) {
+      if (!await canSendPdfCopy(prisma, memo, delivery, payload.pdfCopyTypeId)) {
+        await prisma.emailDelivery.update({
+          where: { id: delivery.id },
+          data: { status: 'CANCELLED', completedAt: new Date(), lockedAt: null, lastErrorCode: 'RECIPIENT_REMOVED' },
+        });
+        return 'CANCELLED';
+      }
+      // Attach only the approved version for which this copy was queued.
+      artifact = await prisma.memoPdfArtifact.findUnique({
+        where: { memoId_memoVersionId_kind: { memoId: memo.id, memoVersionId: delivery.memoVersionId, kind: 'OFFICIAL' } },
+      });
+    } else {
+      artifact = memo.pdfArtifacts[0];
+    }
     if (memo.pdfStatus !== 'READY' || !artifact) throw new Error('OFFICIAL_PDF_NOT_READY');
     const storageRoot = path.resolve(process.cwd(), 'storage', 'edocuments', 'official-pdfs');
     const attachmentPath = path.resolve(process.cwd(), artifact.storageKey);
@@ -444,6 +459,7 @@ async function processPdfJob(job) {
     const creator = memo?.createdById ? await tx.user.findUnique({ where: { id: memo.createdById } }) : null;
     const autoSendEnabled = await setting('edocumentsOfficialPdfAutoSendEnabled', true) !== false
       && process.env.EDOCUMENTS_OFFICIAL_PDF_AUTO_SEND_DISABLED !== 'true';
+    if (memo && autoSendEnabled) await queuePdfCopies(tx, memo, payload, creator?.isActive ? creator.email : null);
     if (memo && autoSendEnabled && creator?.isActive && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(creator.email || '')) {
       const key = `AUTO:${createHash('sha256').update(`official:${memo.id}:${memoVersionId}:${creator.id}`).digest('hex')}`;
       await tx.emailDelivery.upsert({ where: { idempotencyKey: key }, update: {}, create: {

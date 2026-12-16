@@ -44,6 +44,74 @@ export class ApprovalRuleError extends Error {
   }
 }
 
+export const approvalCandidateSelect = {
+  id: true, fullName: true, isActive: true, isApprover: true, isReviewer: true,
+  branchId: true, approvalBranchIds: true, isAllBranches: true,
+} as const;
+
+type MemoTypeRule = {
+  id: string;
+  stepType: string;
+  approver: ApproverCandidate | null;
+  positionId?: string | null;
+  position?: { name: string } | null;
+};
+
+const missingBranchGm = 'ประเภท Memo นี้ต้องใช้ GM ประจำสาขา กรุณาตรวจสอบการตั้งค่า GM สถานะบัญชี และสิทธิ์อนุมัติของสาขานี้';
+const staleBranchGm = 'GM ประจำสาขาเปลี่ยนแล้ว กรุณาแก้ไข Memo แล้วกดโหลดรายชื่อตาม Workflow ใหม่';
+
+export function resolveMemoTypeSteps(
+  rules: MemoTypeRule[],
+  gm: ApproverCandidate | null,
+  branchId: string,
+  holders: ReadonlyMap<string, ApproverCandidate> = new Map(),
+): CandidateWithSource[] {
+  return rules.map<CandidateWithSource>(rule => {
+    const isGm = rule.positionId === 'BRANCH_GM';
+    const approver = isGm ? gm : rule.positionId ? holders.get(rule.positionId) : rule.approver;
+    const stepType = rule.stepType === 'REVIEWER' ? 'REVIEWER' : 'APPROVER';
+    if (rule.positionId && (!approver?.isActive || !canApproveInBranch(approver, branchId) ||
+        !(stepType === 'REVIEWER' ? approver.isReviewer : approver.isApprover))) {
+      if (isGm && stepType === 'APPROVER') throw new ApprovalRuleError('BRANCH_GM_REQUIRED', missingBranchGm);
+      throw new ApprovalRuleError('POSITION_REQUIRED',
+        `กรุณากำหนดผู้ดำรงตำแหน่ง “${rule.position?.name ?? rule.positionId}” ที่มีสิทธิ์ ${stepType === 'REVIEWER' ? 'Reviewer' : 'Approver'} ของสาขานี้`);
+    }
+    if (!approver) throw new ApprovalRuleError('APPROVER_NOT_FOUND', 'ไม่พบผู้อนุมัติ');
+    return { approver, source: 'MEMO_TYPE_REQUIRED', referenceId: rule.id, stepType };
+  });
+}
+
+// Keep required signers at their configured position, including after unsigned reviewers.
+export function resolveSavedWorkflow(input: {
+  rules: MemoTypeRule[];
+  gm: ApproverCandidate | null;
+  branchId: string;
+  creatorId: string;
+  hod?: ApproverCandidate | null;
+  skipApprovalHead?: boolean;
+  holders?: ReadonlyMap<string, ApproverCandidate>;
+  signatures: { id: string; role: string; approver: ApproverCandidate | null }[];
+}) {
+  const required = resolveMemoTypeSteps(input.rules, input.gm, input.branchId, input.holders);
+  const signers = new Set(input.signatures.map(signature => signature.approver?.id));
+  required.forEach((step, index) => {
+    const positionId = input.rules[index].positionId;
+    if (positionId && step.stepType === 'APPROVER' && step.approver.id !== input.creatorId && !signers.has(step.approver.id)) {
+      if (positionId === 'BRANCH_GM') throw new ApprovalRuleError('BRANCH_GM_CHANGED', staleBranchGm);
+      throw new ApprovalRuleError('POSITION_CHANGED', 'ผู้ดำรงตำแหน่งเปลี่ยนแล้ว กรุณาแก้ไข Memo แล้วกดโหลดรายชื่อตาม Workflow ใหม่');
+    }
+  });
+  const requiredIds = new Set(required.map(step => step.approver.id));
+  const head = approvalHead({ ...input, gmFallback: input.gm });
+  if (head && !input.skipApprovalHead) requiredIds.add(head.approver.id);
+  const manual = input.signatures.flatMap<CandidateWithSource>(signature =>
+    signature.role === 'นำเสนอโดย' || !signature.approver || requiredIds.has(signature.approver.id)
+      ? []
+      : [{ approver: signature.approver, source: 'USER_ADDED', referenceId: signature.id }]
+  );
+  return { required, manual };
+}
+
 export type BuildApprovalChainInput = {
   creatorId: string;
   branchId: string;
@@ -73,6 +141,11 @@ export function resolveApprovalBranchId(input: {
   return matching.length === 1 ? matching[0] : null;
 }
 
+function approvalHead(input: BuildApprovalChainInput) {
+  if (input.hod && input.hod.id !== input.creatorId) return { approver: input.hod, source: 'HOD' as const };
+  return input.gmFallback ? { approver: input.gmFallback, source: 'GM_FALLBACK' as const } : null;
+}
+
 /**
  * Canonical chain builder. Candidates are composed in business order and then
  * deduplicated by user id. The first occurrence owns the position/source while
@@ -83,11 +156,7 @@ export function buildApprovalChain(input: BuildApprovalChainInput): ApprovalChai
   // the configured HOD, promote the branch GM to the head of the chain instead
   // of retaining a cosmetic SKIPPED_SELF HOD step in the document.
   const creatorIsHod = input.hod?.id === input.creatorId;
-  const head = input.hod && !creatorIsHod
-    ? { approver: input.hod, source: 'HOD' as const }
-    : input.gmFallback
-      ? { approver: input.gmFallback, source: 'GM_FALLBACK' as const }
-      : null;
+  const head = approvalHead(input);
 
   if (!head && !input.skipApprovalHead) {
     if (creatorIsHod) {
@@ -126,6 +195,9 @@ export function buildApprovalChain(input: BuildApprovalChainInput): ApprovalChai
     const auditSource = { source: candidate.source, ...(candidate.referenceId ? { referenceId: candidate.referenceId } : {}) };
     const existing = byUser.get(user.id);
     if (existing) {
+      if (existing.stepType !== stepType) {
+        throw new ApprovalRuleError('WORKFLOW_ROLE_CONFLICT', 'ผู้ใช้คนเดียวกันเป็นทั้งผู้ตรวจสอบและผู้อนุมัติใน Memo นี้ กรุณาตรวจสอบ Workflow');
+      }
       if (!existing.sources.some((item) => item.source === auditSource.source && item.referenceId === auditSource.referenceId)) {
         existing.sources.push(auditSource);
       }

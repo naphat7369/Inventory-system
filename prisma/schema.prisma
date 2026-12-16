@@ -166,6 +166,8 @@ model User {
   headedDepartments         Department[]               @relation("DepartmentHod")
   headedBranchDepartments   BranchDepartment[]         @relation("BranchDepartmentHod")
   managedBranches           Branch[]                   @relation("BranchGm")
+  workflowAssignments       WorkflowAssignment[]
+  pdfRecipientTypes         MemoTypePdfRecipient[]
   requiredApprovalRules     MemoTypeRequiredApprover[]
   memoTypeFilterPermissions MemoTypeFilterPermission[]
   approvalSteps             MemoApprovalStep[]
@@ -240,6 +242,7 @@ model LicenseAssignment {
 }
 
 model Branch {
+  workflowAssignments WorkflowAssignment[]
   id                String             @id @default(uuid())
   name              String
   code              String             @unique
@@ -497,6 +500,8 @@ model MemoType {
   code              String                     @unique
   description       String?
   isActive          Boolean                    @default(true)
+  pdfRecipients     MemoTypePdfRecipient[]
+  // Legacy flag retained for migration history only.
   sendPdfToIt       Boolean                    @default(false)
   departmentId      String?
   department        Department?                @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -512,16 +517,50 @@ model MemoType {
   @@index([departmentId, isActive])
 }
 
+model MemoTypePdfRecipient {
+  memoTypeId String
+  memoType   MemoType @relation(fields: [memoTypeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([memoTypeId, userId])
+  @@index([userId])
+}
+
+model WorkflowPosition {
+  id          String @id @default(uuid())
+  name        String @unique
+  assignments WorkflowAssignment[]
+  rules       MemoTypeRequiredApprover[]
+}
+
+model WorkflowAssignment {
+  positionId String
+  position   WorkflowPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([positionId, branchId])
+  @@index([userId])
+  @@index([branchId])
+}
+
 model MemoTypeRequiredApprover {
   id         String   @id @default(uuid())
   memoTypeId String
   memoType   MemoType @relation(fields: [memoTypeId], references: [id], onDelete: Cascade)
-  approverId String
-  approver   User     @relation(fields: [approverId], references: [id], onDelete: Restrict)
+  // Exactly one target, either a fixed user or a position resolved by branch.
+  positionId String?
+  position   WorkflowPosition? @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  approverId String?
+  approver   User?    @relation(fields: [approverId], references: [id], onDelete: Restrict)
   sortOrder  Int
   stepType   String   @default("APPROVER")
   createdAt  DateTime @default(now())
 
+  @@unique([memoTypeId, positionId])
   @@unique([memoTypeId, approverId])
   @@unique([memoTypeId, sortOrder])
   @@index([approverId])

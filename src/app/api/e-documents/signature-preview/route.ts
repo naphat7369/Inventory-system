@@ -1,8 +1,9 @@
-import { validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
+import { positionUsers } from '@/lib/edocuments/workflow-positions';
+import { optionalMemoBranch, validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { ApprovalRuleError, buildApprovalChain, resolveApprovalBranchId } from '@/lib/edocuments/chain';
+import { ApprovalRuleError, buildApprovalChain, resolveMemoTypeSteps, resolveApprovalBranchId } from '@/lib/edocuments/chain';
 import { EDocumentsError } from '@/lib/edocuments/errors';
 import { eDocumentsErrorResponse } from '@/lib/edocuments/http';
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
       }),
       prisma.memoType.findFirst({
         where: { id: memoTypeId, isActive: true },
-        include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } } },
+        include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { position: { select: { name: true } }, approver: true } } },
       }),
     ]);
     if (!creator?.isActive) throw new EDocumentsError('USER_NOT_FOUND', 'ไม่พบผู้ใช้งานที่เปิดใช้งาน', 404);
@@ -35,9 +36,10 @@ export async function GET(request: Request) {
       actorBranchId: requestedBranchId ?? creator.branchId,
       memoTypeBranchId: memoType?.branchId,
       departmentBranchId: department.branchId,
-      workflowUsers: memoType?.requiredApprovers.map((rule) => rule.approver),
+      workflowUsers: memoType?.requiredApprovers.flatMap(rule => rule.approver ? [rule.approver] : []),
     });
-    if (!branchId) throw new EDocumentsError('BRANCH_REQUIRED', 'กรุณากำหนด Branch ให้ผู้ใช้งานหรือ Memo Type');
+    if (!branchId) throw new EDocumentsError('BRANCH_REQUIRED', optionalMemoBranch(creator)
+      ? 'กรุณาเลือกสาขาที่ต้องการสร้าง Memo' : 'กรุณากำหนด Branch ให้ผู้ใช้งานหรือ Memo Type');
     const branchDepartment = await prisma.branchDepartment.findUnique({
       where: { branchId_departmentId: { branchId, departmentId } },
       include: { hod: true, branch: { include: { generalManager: true } } },
@@ -57,10 +59,8 @@ export async function GET(request: Request) {
         skipApprovalHead: branchDepartment.skipApprovalHead,
         hod: branchDepartment.hod,
         gmFallback: branchDepartment.branch.generalManager,
-        required: memoType.requiredApprovers.map((rule) => ({
-          approver: rule.approver, source: 'MEMO_TYPE_REQUIRED', referenceId: rule.id,
-          stepType: rule.stepType === 'REVIEWER' ? 'REVIEWER' as const : 'APPROVER' as const,
-        })),
+        required: resolveMemoTypeSteps(memoType.requiredApprovers, branchDepartment.branch.generalManager, branchId,
+          await positionUsers(prisma, memoType.requiredApprovers, branchId)),
       });
       const approvalSignatures = chain
         .filter((step) => step.status !== 'SKIPPED_SELF' && step.stepType !== 'REVIEWER')

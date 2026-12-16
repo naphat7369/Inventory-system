@@ -1,5 +1,7 @@
+import { pdfEmail } from './pdf-email.mjs';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { canApproveInBranch } from './chain';
+import type { WorkflowStep } from './branch-gm';
 import { requireAdmin } from './authorization';
 import { EDocumentsError } from './errors';
 import { serializeAuditValue } from '../audit';
@@ -107,26 +109,46 @@ async function validateMemoTypeDepartment(prisma: Prisma.TransactionClient, depa
   }
 }
 
-export async function createMemoType(prisma: PrismaClient, actorId: string, input: { name: string; code: string; description?: string | null; branchId?: string | null; departmentId?: string | null; sendPdfToIt: boolean }) {
+const pdfRecipients = { select: { userId: true } } as const;
+
+async function validatePdfRecipients(tx: Prisma.TransactionClient, ids: string[]) {
+  if (!ids.length) return;
+  const users = await tx.user.findMany({
+    where: { id: { in: ids }, isActive: true }, select: { email: true },
+  });
+  if (users.length !== ids.length || users.some(user => !pdfEmail(user.email))) {
+    throw new EDocumentsError('INVALID_PDF_RECIPIENT', 'กรุณาเลือกผู้รับ PDF ที่เปิดใช้งานและมีอีเมลถูกต้อง');
+  }
+}
+
+export async function createMemoType(prisma: PrismaClient, actorId: string, input: {
+  name: string; code: string; description?: string | null; branchId?: string | null;
+  departmentId?: string | null; pdfRecipientIds: string[];
+}) {
   await requireAdmin(prisma, actorId);
   if (input.branchId && !(await prisma.branch.findUnique({ where: { id: input.branchId } }))) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขา');
   await validateMemoTypeDepartment(prisma, input.departmentId, input.branchId);
-  const memoType = await prisma.memoType.create({ data: { ...input, code: input.code.toUpperCase() } });
-  await audit(prisma, actorId, 'CREATED', 'MEMO_TYPE', memoType.id, null, memoType);
-  return memoType;
+  const { pdfRecipientIds, ...fields } = input;
+  return prisma.$transaction(async tx => {
+    await validatePdfRecipients(tx, pdfRecipientIds);
+    const memoType = await tx.memoType.create({
+      data: { ...fields, code: fields.code.toUpperCase(), pdfRecipients: { create: pdfRecipientIds.map(userId => ({ userId })) } },
+      include: { pdfRecipients },
+    });
+    await audit(tx, actorId, 'CREATED', 'MEMO_TYPE', memoType.id, null, memoType);
+    return memoType;
+  });
 }
-
-type WorkflowStep = { userId: string; stepType: 'APPROVER' | 'REVIEWER' };
 
 export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: {
   name?: string; code?: string; description?: string | null; branchId?: string | null;
-  departmentId?: string | null; sendPdfToIt?: boolean; isActive?: boolean;
+  departmentId?: string | null; pdfRecipientIds?: string[]; isActive?: boolean;
   workflow?: { steps: WorkflowStep[]; filterUserIds: string[] };
 }) {
   await requireAdmin(prisma, actorId);
-  const { workflow, ...fields } = input;
+  const { workflow, pdfRecipientIds, ...fields } = input;
   return prisma.$transaction(async tx => {
-    const existing = await tx.memoType.findUnique({ where: { id: memoTypeId } });
+    const existing = await tx.memoType.findUnique({ where: { id: memoTypeId }, include: { pdfRecipients } });
     if (!existing) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
     const branchId = fields.branchId === undefined ? existing.branchId : fields.branchId;
     if (fields.departmentId !== undefined || fields.branchId !== undefined) {
@@ -136,14 +158,22 @@ export async function updateMemoType(prisma: PrismaClient, actorId: string, memo
       const branch = await tx.branch.findFirst({ where: { id: branchId, isActive: true }, select: { id: true } });
       if (!branch) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขาที่เปิดใช้งาน');
     }
+    if (pdfRecipientIds) await validatePdfRecipients(tx, pdfRecipientIds);
     const memoType = await tx.memoType.update({
-      where: { id: memoTypeId }, data: { ...fields, ...(fields.code ? { code: fields.code.toUpperCase() } : {}) },
+      where: { id: memoTypeId },
+      data: {
+        ...fields, ...(fields.code ? { code: fields.code.toUpperCase() } : {}),
+        ...(pdfRecipientIds ? { sendPdfToIt: false, pdfRecipients: {
+          deleteMany: {}, create: pdfRecipientIds.map(userId => ({ userId })),
+        } } : {}),
+      },
+      include: { pdfRecipients },
     });
     if (workflow) {
       await replaceWorkflow(tx, actorId, memoTypeId, workflow.steps, workflow.filterUserIds);
     } else if (branchId && branchId !== existing.branchId) {
       const rules = await tx.memoTypeRequiredApprover.findMany({ where: { memoTypeId }, include: { approver: true } });
-      if (rules.some(rule => !canApproveInBranch(rule.approver, branchId))) {
+      if (rules.some(rule => !rule.positionId && (!rule.approver || !canApproveInBranch(rule.approver, branchId)))) {
         throw new EDocumentsError('INVALID_REQUIRED_APPROVER', 'กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก');
       }
     }
@@ -180,6 +210,49 @@ export async function deleteMemoType(prisma: PrismaClient, actorId: string, memo
   return { id: memoTypeId, deleted: true };
 }
 
+export async function saveWorkflowPosition(prisma: PrismaClient, actorId: string, input: {
+  id?: string; name: string; assignments: Array<{ branchId: string; userId: string | null }>;
+}) {
+  await requireAdmin(prisma, actorId);
+  return prisma.$transaction(async tx => {
+    if (input.id === 'BRANCH_GM') throw new EDocumentsError('GM_MANAGED_BY_BRANCH', 'ตั้งค่า GM ในหน้าสาขา');
+    const before = input.id ? await tx.workflowPosition.findUnique({
+      where: { id: input.id }, include: { assignments: true },
+    }) : null;
+    if (input.id && !before) throw new EDocumentsError('INVALID_POSITION', 'ไม่พบตำแหน่งใน Workflow', 404);
+    const duplicate = await tx.workflowPosition.findFirst({
+      where: { name: { equals: input.name, mode: 'insensitive' } }, select: { id: true },
+    });
+    if (duplicate && duplicate.id !== input.id) throw new EDocumentsError('DUPLICATE_POSITION', 'ชื่อตำแหน่งนี้มีอยู่แล้ว');
+    const branchIds = input.assignments.map(row => row.branchId);
+    const userIds = input.assignments.flatMap(row => row.userId ? [row.userId] : []);
+    const branches = await tx.branch.count({ where: { id: { in: branchIds }, isActive: true } });
+    const users = await tx.user.findMany({
+      where: { id: { in: userIds }, isActive: true, OR: [{ isApprover: true }, { isReviewer: true }] },
+      select: { id: true, isAllBranches: true, branchId: true, approvalBranchIds: true },
+    });
+    const byId = new Map(users.map(user => [user.id, user]));
+    if (branches !== branchIds.length || input.assignments.some(row => {
+      if (!row.userId) return false;
+      const user = byId.get(row.userId);
+      return !user || !canApproveInBranch(user, row.branchId);
+    })) throw new EDocumentsError('INVALID_ASSIGNMENT', 'กรุณาเลือกผู้อนุมัติหรือผู้ตรวจสอบที่มีสิทธิ์ในสาขาที่เลือก');
+    const position = before
+      ? await tx.workflowPosition.update({ where: { id: before.id }, data: { name: input.name } })
+      : await tx.workflowPosition.create({ data: { name: input.name } });
+    // A partial edit must preserve assignments for other branches.
+    await tx.workflowAssignment.deleteMany({ where: { positionId: position.id, branchId: { in: branchIds } } });
+    const rows = input.assignments.flatMap(row => row.userId
+      ? [{ positionId: position.id, branchId: row.branchId, userId: row.userId }] : []);
+    if (rows.length) await tx.workflowAssignment.createMany({ data: rows });
+    const result = await tx.workflowPosition.findUniqueOrThrow({
+      where: { id: position.id }, include: { assignments: true },
+    });
+    await audit(tx, actorId, before ? 'UPDATED' : 'CREATED', 'WORKFLOW_POSITION', result.id, before, result);
+    return result;
+  });
+}
+
 export async function setRequiredApprovers(prisma: PrismaClient, actorId: string, memoTypeId: string, steps: WorkflowStep[], filterUserIds: string[]) {
   await requireAdmin(prisma, actorId);
   return prisma.$transaction(tx => replaceWorkflow(tx, actorId, memoTypeId, steps, filterUserIds));
@@ -188,10 +261,15 @@ export async function setRequiredApprovers(prisma: PrismaClient, actorId: string
 async function replaceWorkflow(prisma: Prisma.TransactionClient, actorId: string, memoTypeId: string, steps: WorkflowStep[], filterUserIds: string[]) {
   const memoType = await prisma.memoType.findUnique({ where: { id: memoTypeId } });
   if (!memoType) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
-  const stepUserIds = steps.map((step) => step.userId);
+  const positions = steps.flatMap(step => step.positionId ? [step.positionId] : []);
+  if (positions.length && await prisma.workflowPosition.count({ where: { id: { in: positions } } }) !== positions.length) {
+    throw new EDocumentsError('INVALID_POSITION', 'ไม่พบตำแหน่งใน Workflow');
+  }
+  const stepUserIds = steps.flatMap(step => step.userId ? [step.userId] : []);
   const users = await prisma.user.findMany({ where: { id: { in: stepUserIds } } });
   const userMap = new Map(users.map((user) => [user.id, user]));
   const invalidStep = steps.find((step) => {
+    if (step.userId === null) return false;
     const user = userMap.get(step.userId);
     return !user || !user.isActive || (step.stepType === 'REVIEWER' ? !user.isReviewer : !user.isApprover)
       || (memoType.branchId && !canApproveInBranch(user, memoType.branchId));
@@ -204,7 +282,7 @@ async function replaceWorkflow(prisma: Prisma.TransactionClient, actorId: string
   const oldValue = await prisma.memoType.findUnique({ where: { id: memoTypeId }, include: { requiredApprovers: true, filterPermissions: true } });
   await prisma.memoTypeRequiredApprover.deleteMany({ where: { memoTypeId } });
   await prisma.memoTypeFilterPermission.deleteMany({ where: { memoTypeId } });
-  await prisma.memoTypeRequiredApprover.createMany({ data: steps.map((step, sortOrder) => ({ memoTypeId, approverId: step.userId, stepType: step.stepType, sortOrder })) });
+  await prisma.memoTypeRequiredApprover.createMany({ data: steps.map((step, sortOrder) => ({ memoTypeId, approverId: step.userId, positionId: step.positionId ?? null, stepType: step.stepType, sortOrder })) });
   if (filterUserIds.length) await prisma.memoTypeFilterPermission.createMany({ data: filterUserIds.map((userId) => ({ memoTypeId, userId })) });
   const result = await prisma.memoType.findUnique({ where: { id: memoTypeId }, include: {
     requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { approver: true } },

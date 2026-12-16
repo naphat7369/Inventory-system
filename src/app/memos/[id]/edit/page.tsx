@@ -1,5 +1,5 @@
 import { getTranslation } from '@/i18n/server';
-import { canChangeMemoDepartment, memoFormDepartments, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
+import { canChangeMemoDepartment, memoFormDepartments, optionalMemoBranch, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { MemoForm } from '../../MemoForm';
@@ -90,7 +90,7 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
       <MemoForm 
         departments={memoFormDepartments(departments, branchDepartments, {
           creatorId: memo.createdById ?? currentUser.id,
-          branchId: memo.branchId ?? currentUser.branchId,
+          branchId: memo.branchId ?? (selectsMemoBranch(currentUser) ? null : currentUser.branchId),
           allBranches: isAdmin || currentUser.isAllBranches,
         })}
         initialData={memo} 
@@ -98,6 +98,7 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
         userDepartmentId={currentUser.departmentId}
         isAdmin={canChangeMemoDepartment(currentUser)}
         selectBranch={selectsMemoBranch(currentUser)}
+        optionalBranch={optionalMemoBranch(currentUser)}
         memoTypes={memoTypes}
         currentUser={{ id: currentUser.id, username: currentUser.username, fullName: currentUser.fullName, position: currentUser.position, branchId: currentUser.branchId }}
         approvers={approvers}

@@ -1,5 +1,5 @@
 import { getTranslation } from '@/i18n/server';
-import { canChangeMemoDepartment, memoFormDepartments, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
+import { canChangeMemoDepartment, memoFormDepartments, optionalMemoBranch, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -92,12 +92,13 @@ export default async function NewMemoPage() {
       <MemoForm 
         departments={memoFormDepartments(departments, branchDepartments, {
           creatorId: currentUser.id,
-          branchId: currentUser.branchId,
+          branchId: selectsMemoBranch(currentUser) ? null : currentUser.branchId,
           allBranches: isAdmin || currentUser.isAllBranches,
         })}
         userDepartmentId={currentUser.departmentId}
         isAdmin={canChangeMemoDepartment(currentUser)}
         selectBranch={selectsMemoBranch(currentUser)}
+        optionalBranch={optionalMemoBranch(currentUser)}
         memoTypes={memoTypes}
         branchLogoUrls={Object.fromEntries(branches.map((branch) => [branch.id, branch.logoAsset?.url ?? null]))}
         currentUser={{ id: currentUser.id, username: currentUser.username, fullName: currentUser.fullName, position: currentUser.position, branchId: currentUser.branchId }}

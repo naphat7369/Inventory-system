@@ -61,10 +61,15 @@ export function matchesMemoTypeScope(
   return !type.branchId || department.branchScopes.some(scope => scope.branchId === type.branchId);
 }
 
-type Author = { role: string; isAllBranches: boolean; departmentId: string | null };
+type Author = { role: string; branchId?: string | null; isAllBranches: boolean; departmentId: string | null };
 
 export function selectsMemoBranch(user: Author) {
   return user.isAllBranches && Boolean(user.departmentId);
+}
+
+// Unassigned admins can supply the branch for a shared department and global type.
+export function optionalMemoBranch(user: Author) {
+  return user.role === 'ADMIN' && user.branchId === null && !user.departmentId;
 }
 
 export function canChangeMemoDepartment(user: Author) {
@@ -75,7 +80,7 @@ export function validateMemoBranchChoice(user: Author, departmentId: string, bra
   if (!canChangeMemoDepartment(user) && (!user.departmentId || departmentId !== user.departmentId)) {
     return 'สร้าง Memo ได้เฉพาะแผนกประจำบัญชี';
   }
-  if (selectsMemoBranch(user)) {
+  if (selectsMemoBranch(user) || (optionalMemoBranch(user) && branchId != null)) {
     if (typeof branchId !== 'string' || !branchId.trim()) return 'กรุณาเลือกสาขาที่ต้องการสร้าง Memo';
   } else if (branchId != null) {
     return 'ไม่มีสิทธิ์เลือกสาขาสำหรับ Memo';

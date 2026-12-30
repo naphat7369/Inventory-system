@@ -1,3 +1,4 @@
+import { memoTypeAccess } from '@/lib/edocuments/memo-access';
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { optionalMemoBranch, validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
@@ -16,18 +17,18 @@ export async function GET(request: Request) {
     const memoTypeId = url.searchParams.get('memoTypeId');
     if (!departmentId || !memoTypeId) throw new EDocumentsError('REQUIRED_FIELDS', 'กรุณาเลือก Department และ Memo Type');
 
-    const [creator, department, memoType] = await Promise.all([
-      prisma.user.findUnique({ where: { id: String(session.id) } }),
+    const creator = await prisma.user.findUnique({ where: { id: String(session.id) } });
+    if (!creator?.isActive) throw new EDocumentsError('USER_NOT_FOUND', 'ไม่พบผู้ใช้งานที่เปิดใช้งาน', 404);
+    const [department, memoType] = await Promise.all([
       prisma.department.findFirst({
         where: { id: departmentId, isActive: true },
         include: { hod: true, branch: { include: { generalManager: true } } },
       }),
       prisma.memoType.findFirst({
-        where: { id: memoTypeId, isActive: true },
+        where: { id: memoTypeId, isActive: true, ...memoTypeAccess(creator) },
         include: { requiredApprovers: { orderBy: { sortOrder: 'asc' }, include: { position: { select: { name: true } }, approver: true } } },
       }),
     ]);
-    if (!creator?.isActive) throw new EDocumentsError('USER_NOT_FOUND', 'ไม่พบผู้ใช้งานที่เปิดใช้งาน', 404);
     if (!department) throw new EDocumentsError('DEPARTMENT_NOT_FOUND', 'ไม่พบ Department ที่เปิดใช้งาน', 404);
     const requestedBranchId = url.searchParams.get('branchId');
     const scopeError = validateMemoBranchChoice(creator, departmentId, requestedBranchId);

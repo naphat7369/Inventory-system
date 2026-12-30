@@ -1,4 +1,12 @@
 {
+  "สิทธิ์สร้างและดูรายการ Memo": "Memo creation and list access",
+  "ทุกคนตามขอบเขตสาขาและแผนก": "Everyone within the branch and department scope",
+  "เฉพาะผู้ใช้ที่เลือก": "Selected users only",
+  "ค้นหาด้วยชื่อ ชื่อผู้ใช้ แผนก หรือสาขา": "Search by name, username, department or branch",
+  "กรุณาเลือกผู้ใช้งานที่เปิดใช้งานอย่างน้อย 1 คน": "Select at least one active user.",
+  "มีผลกับเอกสารเก่าและใหม่ ผู้มีสิทธิ์เห็นเอกสารของตนทุกสาขา และเอกสารที่ส่งแล้วของแผนกและสาขาหลักเดียวกัน": "Applies to existing and new memos. Authorized users see their own memos across branches and submitted memos from their department at their home branch.",
+  "ไม่เปลี่ยนสิทธิ์ Admin การอนุมัติ หรือผู้รับ PDF อัตโนมัติ": "Admin access, approvals and automatic PDF recipients are unchanged.",
+  "จำกัดสิทธิ์ {0} คน": "Restricted to {0} users",
   "สถานะ": "Status",
   "บัญชีของคุณยังไม่ได้กำหนดแผนก กรุณาติดต่อผู้ดูแลระบบ": "Your account has no department. Contact an administrator.",
   "เลือกหลายรายการ (Select)": "Select multiple",

@@ -407,7 +407,7 @@ export function MemoDetailActions({
           </button>
         )}
 
-        {status === 'FINAL' && (
+        {canReuseMemoActions && status === 'FINAL' && (
           <button 
             onClick={() => setConfirmCancelOpen(true)} 
             disabled={loading} 

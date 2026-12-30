@@ -65,6 +65,8 @@ export const createMemoTypeSchema = z.object({
   branchId: id.nullable().optional(),
   departmentId: id.nullable().optional(),
   pdfRecipientIds: pdfRecipientList.default([]),
+  // null opens the type within scope. An omitted value preserves settings on PATCH.
+  accessUserIds: z.array(id).min(1).refine(ids => new Set(ids).size === ids.length).nullable().optional(),
 }).strict();
 
 export const workflowPositionSchema = z.object({

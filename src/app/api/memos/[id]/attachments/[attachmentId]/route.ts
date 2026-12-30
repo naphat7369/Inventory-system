@@ -1,3 +1,4 @@
+import { canReadMemo } from '@/lib/edocuments/memo-access';
 import { promises as fs } from 'node:fs';
 import { NextResponse } from 'next/server';
 import mammoth from 'mammoth';
@@ -59,7 +60,7 @@ async function createOfficePreview(file: Buffer, fileName: string) {
 async function context(params: Promise<{ id: string; attachmentId: string }>, actorId: string) {
   const { id: memoId, attachmentId } = await params;
   const [actor, attachment] = await Promise.all([
-    prisma.user.findUnique({ where: { id: actorId }, select: { id: true, role: true, departmentId: true, isActive: true } }),
+    prisma.user.findUnique({ where: { id: actorId }, select: { id: true, role: true, branchId: true, departmentId: true, isActive: true } }),
     prisma.memoAttachment.findFirst({ where: { id: attachmentId, memoId }, include: {
       memo: { include: { approvalRounds: { select: { steps: { select: { approverId: true } } } } } },
     } }),
@@ -74,7 +75,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!actor?.isActive) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (!attachment || attachment.memo.deletedAt) return NextResponse.json({ error: 'ไม่พบไฟล์แนบ' }, { status: 404 });
   const participates = attachment.memo.approvalRounds.some((round) => round.steps.some((step) => step.approverId === actor.id));
-  const canView = actor.role === 'ADMIN' || attachment.memo.createdById === actor.id || actor.departmentId === attachment.memo.departmentId || participates;
+  const canView = await canReadMemo(prisma, actor, memoId, participates);
   if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const { target } = memoAttachmentPath(memoId, attachment.storedFileName);
   try {
@@ -85,7 +86,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       try {
         const html = await createOfficePreview(file, attachment.fileName);
         if (!html) return NextResponse.json({ error: 'ไฟล์ประเภทนี้ไม่มี HTML Preview' }, { status: 415 });
-        return NextResponse.json({ html }, { headers: { 'Cache-Control': 'private, max-age=300' } });
+        return NextResponse.json({ html }, { headers: { 'Cache-Control': 'private, no-store' } });
       } catch (error) {
         console.error('Unable to create memo attachment preview:', error instanceof Error ? error.message : 'Unknown preview error');
         return NextResponse.json({ error: 'ไม่สามารถประมวลผลตัวอย่างเอกสารนี้ได้' }, { status: 422 });
@@ -96,7 +97,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const commonHeaders = {
       'Content-Type': attachment.mimeType,
       'Content-Disposition': `${disposition}; filename="${encodedName}"; filename*=UTF-8''${encodedName}`,
-      'Cache-Control': 'private, max-age=300',
+      'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
       'Accept-Ranges': 'bytes',
     };
@@ -131,7 +132,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { actor, attachment, memoId, attachmentId } = await context(params, String(session.id));
   if (!actor?.isActive) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (!attachment || attachment.memo.deletedAt) return NextResponse.json({ error: 'ไม่พบไฟล์แนบ' }, { status: 404 });
-  if (actor.role !== 'ADMIN' && attachment.memo.createdById !== actor.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if ((actor.role !== 'ADMIN' && attachment.memo.createdById !== actor.id) || !await canReadMemo(prisma, actor, memoId, false)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (!['DRAFT', 'REVISION_REQUESTED', 'WITHDRAWN'].includes(attachment.memo.approvalStatus)) {
     return NextResponse.json({ error: 'ไม่สามารถลบไฟล์แนบหลังส่งอนุมัติแล้ว' }, { status: 409 });
   }

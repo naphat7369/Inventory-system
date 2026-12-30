@@ -1,3 +1,4 @@
+import { managedMemo, managedMemoWhere } from './memo-access';
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { createHash } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -42,7 +43,7 @@ export async function submitMemo(prisma: PrismaClient, input: {
     request: { templateId: input.templateId ?? null, userAddedApproverIds: input.userAddedApproverIds ?? [] },
   }, async (tx) => {
     const memo = await tx.memo.findUnique({
-      where: { id: input.memoId },
+      where: await managedMemo(tx, input.actorId, input.memoId),
       include: {
         department: { include: { hod: true, branch: { include: { generalManager: true } } } },
         branch: { include: { generalManager: true } },
@@ -369,11 +370,11 @@ export async function withdrawMemo(prisma: PrismaClient, input: { memoId: string
     key: input.idempotencyKey, action: 'WITHDRAW_MEMO', actorId: input.actorId, resourceId: input.memoId, request: {},
   }, async (tx) => {
     const actor = await tx.user.findUnique({ where: { id: input.actorId } });
-    const memo = await tx.memo.findUnique({ where: { id: input.memoId }, include: {
+    if (!actor?.isActive) throw new EDocumentsError('UNAUTHORIZED', 'บัญชีผู้ใช้ไม่พร้อมใช้งาน', 401);
+    const memo = await tx.memo.findUnique({ where: { id: input.memoId, AND: managedMemoWhere(actor) }, include: {
       approvalRounds: { where: { status: 'ACTIVE' }, orderBy: { roundNumber: 'desc' }, take: 1, include: { steps: true } },
     } });
-    if (!actor?.isActive || !memo || memo.deletedAt) throw new EDocumentsError('MEMO_NOT_FOUND', 'ไม่พบ Memo', 404);
-    if (memo.createdById !== actor.id && actor.role !== 'ADMIN') throw new EDocumentsError('FORBIDDEN', 'เฉพาะผู้สร้างหรือ Admin เท่านั้นที่ถอน Memo ได้', 403);
+    if (!memo) throw new EDocumentsError('MEMO_NOT_FOUND', 'ไม่พบ Memo', 404);
     if (!['SUBMITTED', 'IN_REVIEW'].includes(memo.approvalStatus)) throw new EDocumentsError('INVALID_MEMO_STATE', 'ถอน Memo ได้เฉพาะระหว่างรออนุมัติ', 409);
     const round = memo.approvalRounds[0];
     const pending = round?.steps.find((item) => item.status === 'PENDING');

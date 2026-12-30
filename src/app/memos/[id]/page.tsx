@@ -1,3 +1,4 @@
+import { canReadMemo } from '@/lib/edocuments/memo-access';
 import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { notFound, redirect } from 'next/navigation';
@@ -53,7 +54,7 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
     }
   });
 
-  if (!currentUser) {
+  if (!currentUser?.isActive) {
     redirect('/login');
   }
 
@@ -86,12 +87,11 @@ export default async function MemoDetailPage({ params }: { params: Promise<{ id:
   }
 
   const isAdmin = currentUser.role === 'ADMIN';
-  const isSameDept = Boolean(currentUser.departmentId) && currentUser.departmentId === memo.departmentId;
   const latestRound = memo.approvalRounds[0] ?? null;
   const isApprovalParticipant = latestRound?.steps.some((step) => step.approverId === currentUser.id) ?? false;
   const isOwner = memo.createdById === currentUser.id;
 
-  if (!isAdmin && !isSameDept && !isApprovalParticipant && !isOwner) {
+  if (!await canReadMemo(prisma, currentUser, id, isApprovalParticipant)) {
     redirect('/memos');
   }
 

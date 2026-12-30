@@ -1,3 +1,4 @@
+import { canReadMemo } from '@/lib/edocuments/memo-access';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
@@ -15,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
 
   const [actor, memo] = await Promise.all([
-    prisma.user.findUnique({ where: { id: String(session.id) }, select: { id: true, role: true, departmentId: true, isActive: true } }),
+    prisma.user.findUnique({ where: { id: String(session.id) }, select: { id: true, role: true, branchId: true, departmentId: true, isActive: true } }),
     prisma.memo.findUnique({
       where: { id },
       include: {
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!memo || memo.deletedAt) return NextResponse.json({ error: 'ไม่พบ Memo' }, { status: 404 });
 
   const participates = memo.approvalRounds[0]?.steps.some((step) => step.approverId === actor.id) ?? false;
-  const canView = actor.role === 'ADMIN' || memo.createdById === actor.id || actor.departmentId === memo.departmentId || participates;
+  const canView = await canReadMemo(prisma, actor, id, participates);
   if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const artifact = memo.pdfArtifacts[0];
   if (memo.pdfStatus !== 'READY' || !artifact) {

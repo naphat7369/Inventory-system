@@ -7,7 +7,7 @@ import { switchBranchGm, type WorkflowStep } from '@/lib/edocuments/branch-gm';
 import { canApproveInBranch } from '@/lib/edocuments/chain';
 import { SearchableSelect } from '@/app/memos/components/SearchableSelect';
 import { defaultTypeFilters, filterMemoTypes } from '@/lib/edocuments/memo-type-list';
-import { PdfRecipients, UserPicker, type PdfUser } from './UserPicker';
+import { PdfRecipients, UserPicker, MemoAccessPicker, type AccessUser } from './UserPicker';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle, ArrowDown, ArrowUp, Building2, CheckCircle2,
@@ -15,14 +15,15 @@ import {
 } from 'lucide-react';
 
 type Branch = { id: string; name: string; code: string; generalManagerId?: string | null };
-type User = {
-  email: string | null;
-  id: string; fullName: string | null; username: string; position: string | null;
+type User = AccessUser & {
+  position: string | null;
   branchId: string | null; isAllBranches: boolean; approvalBranchIds: string[]; isApprover: boolean; isReviewer: boolean;
   branch: { name: string; code: string } | null;
 };
-type ExistingApprover = Omit<User, 'email'> & { isActive: boolean; isApprover: boolean };
+type ExistingApprover = Omit<User, 'email' | 'department'> & { isActive: boolean; isApprover: boolean };
 type Item = {
+  accessRestricted: boolean;
+  accessUsers: Array<{ userId: string; user: { username: string } }>;
   id: string; name: string; code: string; description: string | null; branchId: string | null; departmentId: string | null;
   isActive: boolean; pdfRecipients: Array<{ userId: string; user: { username: string } }>;
   branch: { name: string; code: string } | null;
@@ -30,24 +31,27 @@ type Item = {
   filterPermissions: Array<{ userId: string; user: { id: string; username: string; fullName: string | null } }>;
 };
 type SummaryItem = {
+  accessRestricted: boolean;
   id: string; name: string; code: string; isActive: boolean; createdAt: Date; description: string | null; branchId: string | null; departmentId: string | null;
   branch: { name: string; code: string } | null;
   department: { name: string; code: string } | null;
-  _count: { requiredApprovers: number; filterPermissions: number; memos: number; pdfRecipients: number };
+  _count: { requiredApprovers: number; filterPermissions: number; memos: number; pdfRecipients: number; accessUsers: number };
 };
 
-export function MemoTypesClient({ memoTypes, branches, departments, pdfUsers }: { pdfUsers: PdfUser[]; memoTypes: SummaryItem[]; branches: Branch[]; departments: Branch[] }) {
+export function MemoTypesClient({ memoTypes, branches, departments, users }: { users: AccessUser[]; memoTypes: SummaryItem[]; branches: Branch[]; departments: Branch[] }) {
   const tr = useTranslation();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [pdfRecipientIds, setPdfRecipientIds] = useState<string[]>([]);
+  const [accessUserIds, setAccessUserIds] = useState<string[] | null>(null);
   const [filters, setFilters] = useState(defaultTypeFilters);
   const visibleTypes = filterMemoTypes(memoTypes, filters);
   const dateFormat = new Intl.DateTimeFormat(tr.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (accessUserIds?.length === 0) return;
     setCreating(true);
     setCreateError('');
     const form = event.currentTarget;
@@ -57,7 +61,7 @@ export function MemoTypesClient({ memoTypes, branches, departments, pdfUsers }: 
       body: JSON.stringify({
         name: data.get('name'), code: data.get('code'),
         branchId: data.get('branchId') || null, departmentId: data.get('departmentId') || null,
-        pdfRecipientIds,
+        pdfRecipientIds, accessUserIds,
       }),
     });
     setCreating(false);
@@ -90,8 +94,9 @@ export function MemoTypesClient({ memoTypes, branches, departments, pdfUsers }: 
           <Field label={tr("รหัส")} required><input required name="code" placeholder={tr("เช่น CLEARCARD")} className={inputClass}/></Field>
           <DepartmentScope departments={departments} />
           <Field label={tr("ขอบเขตสาขา")}><select name="branchId" className={inputClass}><option value="">{tr("ทุกสาขา")}</option>{branches.map((branch) => <option value={branch.id} key={branch.id}>{branch.name} ({branch.code})</option>)}</select></Field>
-          <PdfRecipients users={pdfUsers} ids={pdfRecipientIds} onChange={setPdfRecipientIds} disabled={creating}/>
-          <button disabled={creating} className="lg:col-start-3 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60">{creating ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{creating ? tr("กำลังเพิ่ม...") : tr("เพิ่มประเภท")}</button>
+          <PdfRecipients users={users} ids={pdfRecipientIds} onChange={setPdfRecipientIds} disabled={creating}/>
+          <MemoAccessPicker users={users} ids={accessUserIds} onChange={setAccessUserIds} disabled={creating}/>
+          <button disabled={creating || accessUserIds?.length === 0} className="lg:col-start-3 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60">{creating ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{creating ? tr("กำลังเพิ่ม...") : tr("เพิ่มประเภท")}</button>
         </div>
         {createError && <p role="alert" className="mt-3 flex items-center gap-2 text-sm font-semibold text-rose-600"><AlertTriangle className="h-4 w-4"/>{tr.message(createError)}</p>}
       </form>
@@ -125,7 +130,8 @@ export function MemoTypesClient({ memoTypes, branches, departments, pdfUsers }: 
       </section>
       {!!memoTypes.length && !visibleTypes.length && <div className="p-8 text-center text-sm text-slate-500">{tr('ไม่พบประเภท Memo ที่ตรงกับตัวกรอง')}</div>}
       <div className="grid gap-4 lg:grid-cols-2">
-        {visibleTypes.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{item.branch ? `${item.branch.name} (${item.branch.code})` : tr("ทุกสาขา")}</span><span className={`rounded-full px-2.5 py-1 font-bold ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{item.isActive ? tr("Active") : tr("Inactive")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">{item.department?.name ?? tr("ทุกแผนก")}</span></div></div><Link href={`/e-documents/admin/memo-types/${item.id}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"><Pencil className="h-4 w-4"/>{tr("แก้ไข")}</Link></div><div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-slate-500">
+        {visibleTypes.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-lg font-bold">{item.name}</h2><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{item.code}</span></div><div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Building2 className="h-3.5 w-3.5"/>{item.branch ? `${item.branch.name} (${item.branch.code})` : tr("ทุกสาขา")}</span><span className={`rounded-full px-2.5 py-1 font-bold ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{item.isActive ? tr("Active") : tr("Inactive")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">{item.department?.name ?? tr("ทุกแผนก")}</span>
+          {item.accessRestricted && <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">{tr('จำกัดสิทธิ์ {0} คน', item._count.accessUsers)}</span>}</div></div><Link href={`/e-documents/admin/memo-types/${item.id}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"><Pencil className="h-4 w-4"/>{tr("แก้ไข")}</Link></div><div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-slate-500">
           <span>{tr('สร้างเมื่อ')} <time dateTime={item.createdAt.toISOString()}>{dateFormat.format(item.createdAt)}</time></span>
           <span className="inline-flex items-center gap-1"><Mail size={14}/>{tr('ผู้รับ PDF เพิ่มเติม {0} คน', item._count.pdfRecipients)}</span>
         </div><div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center dark:border-slate-800"><Summary label={tr("Workflow")} value={item._count.requiredApprovers}/><Summary label={tr("สิทธิ์ Filter")} value={item._count.filterPermissions}/><Summary label="Memo" value={item._count.memos}/></div></article>)}
@@ -172,6 +178,9 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
   const initialFilterIds = item.filterPermissions.map((permission) => permission.userId);
   const [steps, setSteps] = useState(initialSteps);
   const [filterUserIds, setFilterUserIds] = useState(initialFilterIds);
+  const initialAccess = item.accessRestricted ? item.accessUsers.map(row => row.userId) : null;
+  const [accessUserIds, setAccessUserIds] = useState(initialAccess);
+  const accessChanged = JSON.stringify(accessUserIds?.slice().sort() ?? null) !== JSON.stringify(initialAccess?.slice().sort() ?? null);
   const initialRecipients = item.pdfRecipients.map(row => row.userId);
   const [pdfRecipientIds, setPdfRecipientIds] = useState(initialRecipients);
   const recipientsChanged = pdfRecipientIds.join('|') !== initialRecipients.join('|');
@@ -184,7 +193,8 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
   const eligibleById = useMemo(() => new Map(eligibleUsers.map((user) => [user.id, user])), [eligibleUsers]);
   const workflowDirty = JSON.stringify(steps) !== JSON.stringify(initialSteps) || filterUserIds.join('|') !== initialFilterIds.join('|');
 
-  const dirty = workflowDirty || branchChanged || recipientsChanged;
+  const settingsChanged = branchChanged || recipientsChanged || accessChanged;
+  const dirty = workflowDirty || settingsChanged;
   const gm = branch?.generalManagerId ? eligibleById.get(branch.generalManagerId) : undefined;
   const invalidWorkflow = steps.some(step => {
     if (step.userId === null) return false;
@@ -201,7 +211,7 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || accessUserIds?.length === 0) return;
     if (((branchChanged || workflowDirty) && invalidWorkflow) || (workflowDirty && !steps.length)) {
       setMessage({ type: 'error', text: 'กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก' });
       return;
@@ -215,6 +225,7 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
         body: JSON.stringify({
           name: data.get('name'), code: data.get('code'), description: data.get('description') || null,
           branchId: branchId || null, departmentId: data.get('departmentId') || null,
+          ...(accessChanged ? { accessUserIds } : {}),
           ...(recipientsChanged ? { pdfRecipientIds } : {}), isActive: data.get('isActive') === 'on',
           ...(workflowDirty ? { workflow: { steps, filterUserIds } } : {}),
         }),
@@ -301,8 +312,10 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
           {gm ? tr("GM ประจำสาขา: {0}", gm.fullName || gm.username) : tr("ยังไม่กำหนด GM")}
         </span>}
       </Field><DepartmentScope departments={departments} departmentId={item.departmentId}/><Field label={tr("รายละเอียด")}><input name="description" defaultValue={item.description ?? ''} className={inputClass}/></Field>
+        <MemoAccessPicker users={allUsers} ids={accessUserIds} saved={item.accessUsers} disabled={saving}
+          onChange={ids => { setAccessUserIds(ids); setMessage(null); }}/>
         <PdfRecipients users={allUsers} ids={pdfRecipientIds} saved={item.pdfRecipients} onChange={ids => { setPdfRecipientIds(ids); setMessage(null); }} disabled={saving}/>
-      </div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>{tr("เปิดใช้งาน")}</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{tr.message(message.text)}</span>}<button disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : (branchChanged || workflowDirty ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึกข้อมูล"))}</button></div></div></form>
+      </div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"><div className="flex flex-wrap gap-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="isActive" defaultChecked={item.isActive} className="h-4 w-4 accent-blue-600"/>{tr("เปิดใช้งาน")}</label></div><div className="flex items-center gap-3">{message && <span className={`text-sm font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{tr.message(message.text)}</span>}<button disabled={saving || accessUserIds?.length === 0} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : (branchChanged || workflowDirty ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึกข้อมูล"))}</button></div></div></form>
     {branchChanged && invalidWorkflow && (
       <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
         {branchId && !gm ? tr("กรุณาเลือก GM สำหรับสาขานี้หรือตรวจสอบลำดับอนุมัติ") : tr("กรุณาตรวจสอบผู้อนุมัติและผู้ตรวจสอบของสาขาที่เลือก")}
@@ -433,7 +446,7 @@ export function MemoTypeEditor({ item, branches, users: allUsers, departments, p
             onChange={ids => { setFilterUserIds(ids); setMessage(null); }}/>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"><div className="min-h-5 text-sm">{message && <span className={`inline-flex items-center gap-2 font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.type === 'success' ? <CheckCircle2 className="h-4 w-4"/> : <AlertTriangle className="h-4 w-4"/>}{tr.message(message.text)}</span>}{!message && dirty && <span className="text-amber-600">{tr("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</span>}</div><button disabled={(!steps.length && !recipientsChanged) || !dirty || saving} type={branchChanged || recipientsChanged ? "submit" : "button"} form={branchChanged || recipientsChanged ? "memo-type-settings" : undefined} onClick={branchChanged || recipientsChanged ? undefined : () => void save()} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : branchChanged || recipientsChanged ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึก Workflow และสิทธิ์")}</button></div>
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"><div className="min-h-5 text-sm">{message && <span className={`inline-flex items-center gap-2 font-semibold ${message.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>{message.type === 'success' ? <CheckCircle2 className="h-4 w-4"/> : <AlertTriangle className="h-4 w-4"/>}{tr.message(message.text)}</span>}{!message && dirty && <span className="text-amber-600">{tr("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</span>}</div><button disabled={(!steps.length && !settingsChanged) || !dirty || saving || accessUserIds?.length === 0} type={settingsChanged ? "submit" : "button"} form={settingsChanged ? "memo-type-settings" : undefined} onClick={settingsChanged ? undefined : () => void save()} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}{saving ? tr("กำลังบันทึก...") : settingsChanged ? tr("บันทึกข้อมูลและ Workflow") : tr("บันทึก Workflow และสิทธิ์")}</button></div>
       </div>
     </section>
     </div>

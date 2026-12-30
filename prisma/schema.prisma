@@ -170,6 +170,7 @@ model User {
   pdfRecipientTypes         MemoTypePdfRecipient[]
   requiredApprovalRules     MemoTypeRequiredApprover[]
   memoTypeFilterPermissions MemoTypeFilterPermission[]
+  memoTypeAccess MemoTypeAccess[]
   approvalSteps             MemoApprovalStep[]
   delegationsGiven          ApprovalDelegation[]       @relation("Delegator")
   delegationsReceived       ApprovalDelegation[]       @relation("Delegate")
@@ -514,12 +515,24 @@ model MemoType {
   branch            Branch?                    @relation(fields: [branchId], references: [id], onDelete: SetNull)
   requiredApprovers MemoTypeRequiredApprover[]
   filterPermissions MemoTypeFilterPermission[]
+  accessRestricted Boolean @default(false)
+  accessUsers MemoTypeAccess[]
   memos             Memo[]
   createdAt         DateTime                   @default(now())
   updatedAt         DateTime                   @updatedAt
 
   @@index([branchId, isActive])
   @@index([departmentId, isActive])
+}
+
+model MemoTypeAccess {
+  memoTypeId String
+  memoType   MemoType @relation(fields: [memoTypeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([memoTypeId, userId])
+  @@index([userId])
 }
 
 model MemoTypePdfRecipient {

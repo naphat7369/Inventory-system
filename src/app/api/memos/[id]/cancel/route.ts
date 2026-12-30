@@ -1,3 +1,4 @@
+import { managedMemo } from '@/lib/edocuments/memo-access';
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { getSession } from '@/lib/auth';
@@ -14,7 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { id } = await params;
 
     const existing = await prisma.memo.findUnique({
-      where: { id }
+      where: await managedMemo(prisma, String(session.id), id)
     });
 
     if (!existing) {

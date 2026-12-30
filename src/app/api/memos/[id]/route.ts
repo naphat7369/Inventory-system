@@ -1,3 +1,4 @@
+import { canReadMemo, managedMemoWhere, memoTypeAccess } from '@/lib/edocuments/memo-access';
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { selectsMemoBranch, validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const { id } = await params;
     const currentUser = await prisma.user.findUnique({ where: { id: String(session.id) } });
-    if (!currentUser) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    if (!currentUser?.isActive) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     const memo = await prisma.memo.findUnique({
       where: { id },
       include: {
@@ -36,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Memo not found' }, { status: 404 });
     }
     const participates = memo.approvalRounds.some((round) => round.steps.some((step) => step.approverId === currentUser.id));
-    const canView = currentUser.role === 'ADMIN' || memo.createdById === currentUser.id || currentUser.departmentId === memo.departmentId || participates;
+    const canView = await canReadMemo(prisma, currentUser, id, participates);
     if (!canView) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     return NextResponse.json(memo);
@@ -56,7 +57,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const currentUser = await prisma.user.findUnique({
       where: { id: session.id as string }
     });
-    if (!currentUser) {
+    if (!currentUser?.isActive) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
@@ -64,8 +65,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const data = await request.json();
     
     const existing = await prisma.memo.findUnique({
-      where: { id },
-      include: { signatures: true }
+      where: { id, AND: managedMemoWhere(currentUser) },
+      include: { signatures: true, memoType: { select: { accessRestricted: true } } }
     });
 
     if (!existing || existing.deletedAt !== null) {
@@ -114,7 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }),
       effectiveMemoTypeId
         ? prisma.memoType.findFirst({
-            where: { id: effectiveMemoTypeId, isActive: true },
+            where: { id: effectiveMemoTypeId, isActive: true, ...memoTypeAccess(currentUser) },
             include: { requiredApprovers: { include: { position: { select: { name: true } }, approver: { select: approvalCandidateSelect } } } },
           })
         : Promise.resolve(null),
@@ -142,15 +143,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (memoType?.departmentId && memoType.departmentId !== effectiveDepartmentId) {
       return NextResponse.json({ error: 'ประเภท Memo นี้ใช้กับแผนกที่เลือกไม่ได้' }, { status: 400 });
     }
+    // A returned document must not expose restricted history by changing its type.
+    if (existing.approvalStatus !== 'DRAFT' && existing.memoTypeId && existing.memoTypeId !== effectiveMemoTypeId
+      && (existing.memoType?.accessRestricted || !effectiveMemoTypeId)) {
+      return NextResponse.json({ error: 'Cannot change Memo Type after submission' }, { status: 409 });
+    }
     if (data.memoTypeId) {
       if (!memoType || (memoType.branchId && memoType.branchId !== effectiveBranchId)) {
         return NextResponse.json({ error: 'Memo Type is inactive or unavailable for this branch' }, { status: 400 });
       }
       updateData.memoType = { connect: { id: memoType.id } };
     } else if (data.memoTypeId === null) {
-      if (existing.memoTypeId && existing.approvalStatus !== 'DRAFT') {
-        return NextResponse.json({ error: 'Cannot remove E-Documents Memo Type after the memo has entered approval' }, { status: 409 });
-      }
       updateData.memoType = { disconnect: true };
     }
 
@@ -230,14 +233,14 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const currentUser = await prisma.user.findUnique({
       where: { id: session.id as string }
     });
-    if (!currentUser) {
+    if (!currentUser?.isActive) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
     const { id } = await params;
     
     const memo = await prisma.memo.findUnique({
-      where: { id },
+      where: { id, AND: managedMemoWhere(currentUser) },
       include: { department: true, attachments: true }
     });
 

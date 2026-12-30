@@ -1,3 +1,5 @@
+import { memoListWhere } from '@/lib/edocuments/memo-access';
+import { redirect } from 'next/navigation';
 import { getTranslation } from '@/i18n/server';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
@@ -44,8 +46,8 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
     where: { id: session.id as string }
   }) : null;
 
-  const isAdmin = currentUser?.role === 'ADMIN';
-  const userDeptId = currentUser?.departmentId;
+  if (!currentUser?.isActive) redirect('/login');
+  const isAdmin = currentUser.role === 'ADMIN';
   const departments = await prisma.department.findMany({
     where: { isActive: true },
     orderBy: { name: 'asc' }
@@ -54,13 +56,8 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
   const departmentId = isAdmin && !hasDepartmentParam ? (itDepartment?.id ?? '') : (params.departmentId ?? '');
 
   // Share the same visibility rules between the list and its type options.
-  const visibleMemos: Prisma.MemoWhereInput = { deletedAt: null };
-  if (!isAdmin) {
-    if (userDeptId && currentUser) visibleMemos.createdById = currentUser.id;
-    else visibleMemos.departmentId = 'unauthorized-no-dept';
-  } else if (departmentId) {
-    visibleMemos.departmentId = departmentId;
-  }
+  const visibleMemos = memoListWhere(currentUser);
+  if (isAdmin && departmentId) visibleMemos.departmentId = departmentId;
 
   const memoTypes = await prisma.memoType.findMany({
     where: { memos: { some: visibleMemos } },
@@ -68,8 +65,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
     orderBy: { name: 'asc' },
   });
   const memoTypeId = memoTypes.find((type) => type.id === params.memoTypeId)?.id ?? '';
-  const whereClause: Prisma.MemoWhereInput = { ...visibleMemos };
-  const andConditions: Prisma.MemoWhereInput[] = [];
+  const andConditions: Prisma.MemoWhereInput[] = [visibleMemos];
   if (memoTypeId) andConditions.push({ memoTypeId });
   
   if (search) {
@@ -83,9 +79,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
     });
   }
   
-  if (andConditions.length > 0) {
-    whereClause.AND = andConditions;
-  }
+  const whereClause: Prisma.MemoWhereInput = { AND: andConditions };
 
   // Counts use the same scope and search as the list, before filtering by status.
   const counts = await prisma.memo.groupBy({

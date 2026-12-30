@@ -1,3 +1,4 @@
+import { managedMemo } from '@/lib/edocuments/memo-access';
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
@@ -12,7 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!session?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     const memo = await prisma.memo.findUnique({
-      where: { id },
+      where: await managedMemo(prisma, String(session.id), id),
       include: {
         department: { include: { hod: true, branch: { include: { generalManager: true } } } },
         branch: { include: { generalManager: true } },

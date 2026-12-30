@@ -1,3 +1,4 @@
+import { memoTypeAccess, managedMemoWhere } from '@/lib/edocuments/memo-access';
 import { getTranslation } from '@/i18n/server';
 import { canChangeMemoDepartment, memoFormDepartments, optionalMemoBranch, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
@@ -20,7 +21,7 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
     include: { department: true }
   });
 
-  if (!currentUser) {
+  if (!currentUser?.isActive) {
     redirect('/login');
   }
 
@@ -28,8 +29,9 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
   
   const [memo, departments, memoTypes, approvers, attachmentLimits, branchDepartments] = await Promise.all([
     prisma.memo.findUnique({
-      where: { id },
+      where: { id, AND: managedMemoWhere(currentUser) },
       include: {
+        memoType: { select: { accessRestricted: true } },
         signatures: {
           orderBy: { sortOrder: 'asc' }
         },
@@ -42,7 +44,7 @@ export default async function EditMemoPage({ params }: { params: Promise<{ id: s
       orderBy: { name: 'asc' }
     }),
     prisma.memoType.findMany({
-      where: { isActive: true }, orderBy: { name: 'asc' },
+      where: { isActive: true, ...memoTypeAccess(currentUser) }, orderBy: { name: 'asc' },
       select: { id: true, name: true, code: true, branchId: true, departmentId: true },
     }),
     prisma.user.findMany({

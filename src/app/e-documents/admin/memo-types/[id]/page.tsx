@@ -15,6 +15,7 @@ export default async function MemoTypeEditPage({ params }: { params: Promise<{ i
     prisma.memoType.findUnique({
       where: { id },
       include: {
+        accessUsers: { select: { userId: true, user: { select: { username: true } } } },
         pdfRecipients: { select: { userId: true, user: { select: { username: true } } } },
         requiredApprovers: {
           orderBy: { sortOrder: 'asc' },
@@ -32,7 +33,7 @@ export default async function MemoTypeEditPage({ params }: { params: Promise<{ i
     prisma.user.findMany({
       where: { isActive: true }, orderBy: [{ fullName: 'asc' }, { username: 'asc' }],
       select: {
-        id: true, fullName: true, username: true, email: true, position: true,
+        id: true, fullName: true, username: true, email: true, position: true, department: { select: { code: true } },
         branchId: true, isAllBranches: true, approvalBranchIds: true, isApprover: true, isReviewer: true,
         branch: { select: { name: true, code: true } },
       },

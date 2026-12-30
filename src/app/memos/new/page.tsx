@@ -1,3 +1,4 @@
+import { memoTypeAccess } from '@/lib/edocuments/memo-access';
 import { getTranslation } from '@/i18n/server';
 import { canChangeMemoDepartment, memoFormDepartments, optionalMemoBranch, selectsMemoBranch } from '@/lib/edocuments/memo-form-scope';
 import prisma from '@/lib/prisma';
@@ -20,7 +21,7 @@ export default async function NewMemoPage() {
     include: { department: true }
   });
 
-  if (!currentUser) {
+  if (!currentUser?.isActive) {
     redirect('/login');
   }
 
@@ -57,7 +58,7 @@ export default async function NewMemoPage() {
   const [departments, memoTypes, approvers, attachmentLimits, branchDepartments, branches] = await Promise.all([
     prisma.department.findMany({ where: { isActive: true }, include: { branch: { select: { generalManagerId: true } } }, orderBy: { name: 'asc' } }),
     prisma.memoType.findMany({
-      where: { isActive: true }, orderBy: { name: 'asc' },
+      where: { isActive: true, ...memoTypeAccess(currentUser) }, orderBy: { name: 'asc' },
       select: { id: true, name: true, code: true, branchId: true, departmentId: true,
         requiredApprovers: { select: { approver: { select: { branchId: true, approvalBranchIds: true, isAllBranches: true } } } },
       },

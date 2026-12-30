@@ -158,6 +158,7 @@ export type MemoInitialData = {
   status?: string;
   approvalStatus?: string;
   memoTypeId?: string | null;
+  memoType?: { accessRestricted: boolean } | null;
   signatures?: Signature[];
   attachments?: MemoAttachmentItem[];
 };
@@ -888,7 +889,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
             <select
               value={memoTypeId}
               onChange={(event) => handleMemoTypeChange(event.target.value)}
-              disabled={needsBranch || isFinal || isCancelled}
+              disabled={needsBranch || isFinal || isCancelled || (initialData?.memoType?.accessRestricted && initialData.approvalStatus !== 'DRAFT')}
               className="w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-800 disabled:opacity-60 text-sm"
             >
               <option value="">{tr("ไม่ใช้ประเภท E‑Documents — กำหนดรายชื่อผู้เซ็นเอง")}</option>

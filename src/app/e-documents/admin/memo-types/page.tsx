@@ -11,12 +11,12 @@ export default async function MemoTypesPage() {
   const session = await getSession();
   if (session?.role !== 'ADMIN') redirect('/');
 
-  const [memoTypes, branches, departments, pdfUsers] = await Promise.all([
+  const [memoTypes, branches, departments, users] = await Promise.all([
     prisma.memoType.findMany({
       include: {
         branch: { select: { name: true, code: true } },
         department: { select: { name: true, code: true } },
-        _count: { select: { requiredApprovers: true, filterPermissions: true, memos: true, pdfRecipients: true } },
+        _count: { select: { requiredApprovers: true, filterPermissions: true, memos: true, pdfRecipients: true, accessUsers: true } },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     }),
@@ -27,8 +27,8 @@ export default async function MemoTypesPage() {
     }),
     prisma.department.findMany({ where: { isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, code: true } }),
     prisma.user.findMany({
-      where: { isActive: true, email: { not: null } }, orderBy: [{ fullName: 'asc' }, { username: 'asc' }],
-      select: { id: true, username: true, fullName: true, email: true },
+      where: { isActive: true }, orderBy: [{ fullName: 'asc' }, { username: 'asc' }],
+      select: { id: true, username: true, fullName: true, email: true, branch: { select: { code: true } }, department: { select: { code: true } } },
     }),
   ]);
 
@@ -43,7 +43,7 @@ export default async function MemoTypesPage() {
           <p className="mt-2 max-w-2xl text-sm text-blue-100">{tr("สร้างประเภทเอกสาร กำหนดขอบเขตสาขา และจัดลำดับ Required Approvers ที่จะถูกบันทึกใน Approval Snapshot")}</p>
           <Link href="/e-documents/admin/positions" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-sm font-bold text-blue-700">{tr('จัดการตำแหน่งตามสาขา')} →</Link>
         </header>
-        <MemoTypesClient pdfUsers={pdfUsers} memoTypes={memoTypes} branches={branches} departments={departments} />
+        <MemoTypesClient users={users} memoTypes={memoTypes} branches={branches} departments={departments} />
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { managedMemoWhere } from '@/lib/edocuments/memo-access';
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!actor?.isActive) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const memo = await prisma.memo.findUnique({
-    where: { id },
+    where: { id, AND: managedMemoWhere(actor) },
     include: { pdfArtifacts: { where: { kind: 'OFFICIAL' }, orderBy: { createdAt: 'desc' }, take: 1 } },
   });
   if (!memo || memo.deletedAt) return NextResponse.json({ error: 'ไม่พบ Memo' }, { status: 404 });

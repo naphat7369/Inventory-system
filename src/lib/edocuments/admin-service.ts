@@ -109,7 +109,17 @@ async function validateMemoTypeDepartment(prisma: Prisma.TransactionClient, depa
   }
 }
 
-const pdfRecipients = { select: { userId: true } } as const;
+const typePermissions = {
+  pdfRecipients: { select: { userId: true } },
+  accessUsers: { select: { userId: true } },
+} as const;
+
+async function validateAccessUsers(tx: Prisma.TransactionClient, ids?: string[] | null) {
+  if (ids == null) return;
+  if (!ids.length || await tx.user.count({ where: { id: { in: ids }, isActive: true } }) !== ids.length) {
+    throw new EDocumentsError('INVALID_ACCESS_USER', 'กรุณาเลือกผู้ใช้งานที่เปิดใช้งานอย่างน้อย 1 คน');
+  }
+}
 
 async function validatePdfRecipients(tx: Prisma.TransactionClient, ids: string[]) {
   if (!ids.length) return;
@@ -123,17 +133,23 @@ async function validatePdfRecipients(tx: Prisma.TransactionClient, ids: string[]
 
 export async function createMemoType(prisma: PrismaClient, actorId: string, input: {
   name: string; code: string; description?: string | null; branchId?: string | null;
-  departmentId?: string | null; pdfRecipientIds: string[];
+  departmentId?: string | null; accessUserIds?: string[] | null; pdfRecipientIds: string[];
 }) {
   await requireAdmin(prisma, actorId);
   if (input.branchId && !(await prisma.branch.findUnique({ where: { id: input.branchId } }))) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขา');
   await validateMemoTypeDepartment(prisma, input.departmentId, input.branchId);
-  const { pdfRecipientIds, ...fields } = input;
+  const { pdfRecipientIds, accessUserIds, ...fields } = input;
   return prisma.$transaction(async tx => {
     await validatePdfRecipients(tx, pdfRecipientIds);
+    await validateAccessUsers(tx, accessUserIds);
     const memoType = await tx.memoType.create({
-      data: { ...fields, code: fields.code.toUpperCase(), pdfRecipients: { create: pdfRecipientIds.map(userId => ({ userId })) } },
-      include: { pdfRecipients },
+      data: {
+        ...fields, code: fields.code.toUpperCase(),
+        pdfRecipients: { create: pdfRecipientIds.map(userId => ({ userId })) },
+        accessRestricted: accessUserIds != null,
+        accessUsers: { create: accessUserIds?.map(userId => ({ userId })) },
+      },
+      include: typePermissions,
     });
     await audit(tx, actorId, 'CREATED', 'MEMO_TYPE', memoType.id, null, memoType);
     return memoType;
@@ -142,13 +158,13 @@ export async function createMemoType(prisma: PrismaClient, actorId: string, inpu
 
 export async function updateMemoType(prisma: PrismaClient, actorId: string, memoTypeId: string, input: {
   name?: string; code?: string; description?: string | null; branchId?: string | null;
-  departmentId?: string | null; pdfRecipientIds?: string[]; isActive?: boolean;
+  departmentId?: string | null; accessUserIds?: string[] | null; pdfRecipientIds?: string[]; isActive?: boolean;
   workflow?: { steps: WorkflowStep[]; filterUserIds: string[] };
 }) {
   await requireAdmin(prisma, actorId);
-  const { workflow, pdfRecipientIds, ...fields } = input;
+  const { workflow, pdfRecipientIds, accessUserIds, ...fields } = input;
   return prisma.$transaction(async tx => {
-    const existing = await tx.memoType.findUnique({ where: { id: memoTypeId }, include: { pdfRecipients } });
+    const existing = await tx.memoType.findUnique({ where: { id: memoTypeId }, include: typePermissions });
     if (!existing) throw new EDocumentsError('MEMO_TYPE_NOT_FOUND', 'ไม่พบ Memo Type', 404);
     const branchId = fields.branchId === undefined ? existing.branchId : fields.branchId;
     if (fields.departmentId !== undefined || fields.branchId !== undefined) {
@@ -159,15 +175,20 @@ export async function updateMemoType(prisma: PrismaClient, actorId: string, memo
       if (!branch) throw new EDocumentsError('BRANCH_NOT_FOUND', 'ไม่พบสาขาที่เปิดใช้งาน');
     }
     if (pdfRecipientIds) await validatePdfRecipients(tx, pdfRecipientIds);
+    await validateAccessUsers(tx, accessUserIds);
     const memoType = await tx.memoType.update({
       where: { id: memoTypeId },
       data: {
         ...fields, ...(fields.code ? { code: fields.code.toUpperCase() } : {}),
+        ...(accessUserIds !== undefined ? {
+          accessRestricted: accessUserIds !== null,
+          accessUsers: { deleteMany: {}, create: accessUserIds?.map(userId => ({ userId })) },
+        } : {}),
         ...(pdfRecipientIds ? { sendPdfToIt: false, pdfRecipients: {
           deleteMany: {}, create: pdfRecipientIds.map(userId => ({ userId })),
         } } : {}),
       },
-      include: { pdfRecipients },
+      include: typePermissions,
     });
     if (workflow) {
       await replaceWorkflow(tx, actorId, memoTypeId, workflow.steps, workflow.filterUserIds);

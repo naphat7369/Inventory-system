@@ -1,3 +1,4 @@
+import { managedMemoWhere } from '@/lib/edocuments/memo-access';
 import { promises as fs } from 'node:fs';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
@@ -187,12 +188,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const session = await getSession();
   if (!session?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id: memoId } = await params;
-  const [actor, memo, limits] = await Promise.all([
-    prisma.user.findUnique({ where: { id: String(session.id) }, select: { id: true, role: true, isActive: true } }),
-    prisma.memo.findUnique({ where: { id: memoId }, include: { attachments: { select: { fileSize: true } } } }),
+  const actor = await prisma.user.findUnique({ where: { id: String(session.id) }, select: { id: true, role: true, isActive: true } });
+  if (!actor?.isActive) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [memo, limits] = await Promise.all([
+    prisma.memo.findUnique({ where: { id: memoId, AND: managedMemoWhere(actor) }, include: { attachments: { select: { fileSize: true } } } }),
     getAttachmentLimits(prisma),
   ]);
-  if (!actor?.isActive) return NextResponse.json({ error: 'บัญชีผู้ใช้ไม่ได้เปิดใช้งาน' }, { status: 403 });
   if (!memo || memo.deletedAt) return NextResponse.json({ error: 'ไม่พบ Memo' }, { status: 404 });
   if (actor.role !== 'ADMIN' && memo.createdById !== actor.id) return NextResponse.json({ error: 'เฉพาะผู้สร้าง Memo หรือ Admin เท่านั้นที่แนบไฟล์ได้' }, { status: 403 });
   if (!['DRAFT', 'REVISION_REQUESTED', 'WITHDRAWN'].includes(memo.approvalStatus)) {

@@ -42,6 +42,50 @@ export function UserPicker({ ids, onChange, options, placeholder, saved, disable
   );
 }
 
+export type AccessUser = PdfUser & {
+  branch: { code: string } | null;
+  department: { code: string } | null;
+};
+
+export function MemoAccessPicker({ users, ids, onChange, saved, disabled }: {
+  users: AccessUser[];
+  ids: string[] | null;
+  onChange: (ids: string[] | null) => void;
+  saved?: PickerProps['saved'];
+  disabled: boolean;
+}) {
+  const tr = useTranslation();
+  return (
+    <fieldset disabled={disabled} className="min-w-0 space-y-3 rounded-xl border border-slate-200 p-4 sm:col-span-2 lg:col-span-full dark:border-slate-700">
+      <legend className="px-1 text-sm font-semibold">{tr('สิทธิ์สร้างและดูรายการ Memo')}</legend>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="radio" name="access" checked={ids === null} onChange={() => onChange(null)} className="accent-blue-600"/>
+          {tr('ทุกคนตามขอบเขตสาขาและแผนก')}
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="access" checked={ids !== null} onChange={() => onChange(saved?.map(row => row.userId) ?? [])} className="accent-blue-600"/>
+          {tr('เฉพาะผู้ใช้ที่เลือก')}{ids && ' (' + ids.length + ')'}
+        </label>
+      </div>
+      {ids && <>
+        <UserPicker ids={ids} onChange={onChange} saved={saved} disabled={disabled}
+          options={users.map(user => ({
+            value: user.id,
+            label: [user.fullName, '@' + user.username, user.department?.code, user.branch?.code].filter(Boolean).join(' · '),
+            searchText: user.email ?? '',
+          }))}
+          placeholder={tr('ค้นหาด้วยชื่อ ชื่อผู้ใช้ แผนก หรือสาขา')}/>
+        {!ids.length && <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{tr('กรุณาเลือกผู้ใช้งานที่เปิดใช้งานอย่างน้อย 1 คน')}</p>}
+      </>}
+      <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+        {tr('มีผลกับเอกสารเก่าและใหม่ ผู้มีสิทธิ์เห็นเอกสารของตนทุกสาขา และเอกสารที่ส่งแล้วของแผนกและสาขาหลักเดียวกัน')}
+        {' '}{tr('ไม่เปลี่ยนสิทธิ์ Admin การอนุมัติ หรือผู้รับ PDF อัตโนมัติ')}
+      </p>
+    </fieldset>
+  );
+}
+
 export function PdfRecipients({ users, ...props }: PickerProps & { users: PdfUser[] }) {
   const tr = useTranslation();
   const options = users.flatMap(user => {

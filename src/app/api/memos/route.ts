@@ -1,3 +1,4 @@
+import { memoListWhere, memoTypeAccess } from '@/lib/edocuments/memo-access';
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { validateMemoBranchChoice } from '@/lib/edocuments/memo-form-scope';
 import { NextResponse } from 'next/server';
@@ -30,24 +31,15 @@ export async function GET(request: Request) {
       where: { id: session.id as string }
     });
 
-    if (!currentUser) {
+    if (!currentUser?.isActive) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const where: Prisma.MemoWhereInput = {
-      deletedAt: null
-    };
-    
-    if (currentUser.role !== 'ADMIN') {
-      if (!currentUser.departmentId) {
-        where.departmentId = 'unauthorized-no-dept';
-      } else {
-        where.departmentId = currentUser.departmentId;
-      }
-    } else if (departmentId) {
-      where.departmentId = departmentId;
-    }
-    
+    const where = memoListWhere(currentUser);
+    if (currentUser.role === 'ADMIN' && departmentId) where.departmentId = departmentId;
+    const typeId = searchParams.get('memoTypeId');
+    if (typeId) where.memoTypeId = typeId;
+
     if (status) {
       where.status = status;
     }
@@ -103,7 +95,7 @@ export async function POST(request: Request) {
       include: { department: true }
     });
 
-    if (!currentUser) {
+    if (!currentUser?.isActive) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
@@ -151,7 +143,7 @@ export async function POST(request: Request) {
 
     let finalBranchId: string | null = data.branchId ?? currentUser.branchId ?? department.branchId ?? null;
     const selectedMemoType = memoTypeId ? await prisma.memoType.findFirst({
-      where: { id: memoTypeId, isActive: true },
+      where: { id: memoTypeId, isActive: true, ...memoTypeAccess(currentUser) },
       include: { requiredApprovers: { include: { position: { select: { name: true } }, approver: { select: approvalCandidateSelect } } } },
     }) : null;
     if (memoTypeId) {

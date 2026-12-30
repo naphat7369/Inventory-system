@@ -1,5 +1,6 @@
 "use client";
 
+import { FitText } from '@/components/FitText';
 import { useTranslation } from '@/i18n/client';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
@@ -19,10 +20,11 @@ type Props = {
   required?: boolean;
   ariaLabel: string;
   compact?: boolean;
+  displayName?: string;
   emptyText?: string;
 };
 
-export function SearchableSelect({ value, options, onChange, placeholder, disabled = false, required = false, ariaLabel, emptyText, compact = false }: Props) {
+export function SearchableSelect({ value, options, onChange, placeholder, disabled = false, required = false, ariaLabel, emptyText, displayName, compact = false }: Props) {
   const tr = useTranslation();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -88,8 +90,13 @@ export function SearchableSelect({ value, options, onChange, placeholder, disabl
             if (event.key === 'Enter' && open && !event.nativeEvent.isComposing) { event.preventDefault(); if (filtered[activeIndex]) choose(filtered[activeIndex]); }
             if (event.key === 'Escape') { setOpen(false); setQuery(selected?.label ?? value); }
           }}
-          className={`w-full rounded-lg border border-gray-300 bg-white pl-9 pr-9 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 ${compact ? 'py-1.5' : 'py-2'}`}
+          className={`${!open && displayName && value ? "text-transparent" : ""} w-full rounded-lg border border-gray-300 bg-white pl-9 pr-9 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 ${compact ? 'py-1.5' : 'py-2'}`}
         />
+        {displayName && value && !open && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 inset-x-9 flex items-center text-sm">
+            <FitText text={displayName}/>
+          </span>
+        )}
         <button type="button" disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => { setOpen((current) => !current); setQuery(''); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none dark:hover:bg-slate-700" aria-label={tr("เปิดรายการ")}>
           <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
         </button>

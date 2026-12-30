@@ -1,7 +1,7 @@
 import { positionUsers } from '@/lib/edocuments/workflow-positions';
 import { createHash } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { formatInTimeZone } from 'date-fns-tz';
+import { numberForSubmission } from './memo-number';
 import { canApproveInBranch, buildApprovalChain, resolveSavedWorkflow, ApprovalRuleError, type CandidateWithSource } from './chain';
 import { pdfJobKey, runIdempotentTransaction } from './idempotency';
 import { assertMemoTransition, canReplaceApprover } from './lifecycle';
@@ -137,15 +137,13 @@ export async function submitMemo(prisma: PrismaClient, input: {
       throw error;
     }
 
-    const documentBuddhistYear = Number(formatInTimeZone(memo.documentDate, 'Asia/Bangkok', 'yyyy')) + 543;
-    const sequenceRecord = memo.documentNo ? null : await tx.memoDocumentSequence.upsert({
-      where: { departmentId_buddhistYear: { departmentId: memo.departmentId, buddhistYear: documentBuddhistYear } },
-      create: { departmentId: memo.departmentId, buddhistYear: documentBuddhistYear, lastSequence: 1 },
-      update: { lastSequence: { increment: 1 } },
-    });
-    const nextSequence = memo.documentNo ? memo.sequence! : sequenceRecord!.lastSequence;
-    const buddhistYear = memo.documentNo ? memo.buddhistYear! : documentBuddhistYear;
-    const documentNo = memo.documentNo ?? `${memo.department.code} ${String(nextSequence).padStart(3, '0')}/${buddhistYear}`;
+    const { sequence, buddhistYear, documentNo } = await numberForSubmission(memo, branch.id, scope =>
+      tx.memoDocumentSequence.upsert({
+        where: { branchId_departmentId_buddhistYear: scope },
+        create: { ...scope, lastSequence: 1 },
+        update: { lastSequence: { increment: 1 } },
+      })
+    );
     const versionNumber = (memo.versions[0]?.version ?? 0) + 1;
     const roundNumber = (memo.approvalRounds[0]?.roundNumber ?? 0) + 1;
     const contentSnapshot = {
@@ -174,7 +172,7 @@ export async function submitMemo(prisma: PrismaClient, input: {
     }, include: { steps: true } });
     await tx.memo.update({ where: { id: memo.id }, data: {
       status: 'SUBMITTED', approvalStatus: 'SUBMITTED', branchId: branch.id,
-      sequence: nextSequence, buddhistYear, documentNo, updatedById: input.actorId,
+      sequence, buddhistYear, documentNo, updatedById: input.actorId,
     } });
     const pending = round.steps.find((step) => step.status === 'PENDING');
     if (pending) {

@@ -66,7 +66,6 @@ export default function LoginPage() {
               onChange={(event) => setUsername(event.currentTarget.value.toLocaleUpperCase('en-US'))}
               autoCapitalize="characters"
               className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              placeholder="ADMIN"
             />
           </div>
           <div>
@@ -79,7 +78,6 @@ export default function LoginPage() {
               autoComplete="current-password"
               required 
               className="w-full px-4 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              placeholder="••••••••"
             />
           </div>
           

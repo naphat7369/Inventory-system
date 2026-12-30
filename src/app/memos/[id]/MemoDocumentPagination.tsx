@@ -1,6 +1,8 @@
 "use client";
 import { useTranslation } from "@/i18n/client";
 
+import { splitMemoTable } from '@/lib/memo-table';
+import { FitText } from '@/components/FitText';
 import React, { useState, useEffect, useRef } from 'react';
 import { cleanAndCropSignatureImage } from '@/lib/signature-image';
 import { DocumentViewToolbar } from './AttachmentDocumentPreview';
@@ -100,15 +102,20 @@ export function parseHtmlToBlocks(rawHtml: string): MemoContentBlock[] {
   const doc = parser.parseFromString(cleanHtml, 'text/html');
   const blocks: MemoContentBlock[] = [];
 
-  const children = Array.from(doc.body.children);
-  if (children.length === 0) {
-    if (cleanHtml.trim()) {
-      blocks.push({ type: 'paragraph', html: `<p>${cleanHtml}</p>` });
-    }
-    return blocks;
+  // contentEditable can put bare text beside inline formatting and block elements.
+  // Keep contiguous inline nodes in one paragraph, including any leading plain text.
+  let line = doc.createElement('p');
+  function flushLine() {
+    if (line.children.length || line.textContent?.trim()) blocks.push({ type: 'paragraph', html: line.outerHTML });
+    line = doc.createElement('p');
   }
-
-  children.forEach((el) => {
+  for (const node of Array.from(doc.body.childNodes)) {
+    if (!(node instanceof Element) || !node.matches('h1,h2,h3,h4,h5,h6,p,div,ul,ol,table,blockquote,pre,figure,hr,img')) {
+      line.append(node);
+      continue;
+    }
+    flushLine();
+    const el = node;
     const tag = el.tagName.toLowerCase();
     if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tag)) {
       blocks.push({ type: 'heading', html: el.outerHTML });
@@ -121,7 +128,8 @@ export function parseHtmlToBlocks(rawHtml: string): MemoContentBlock[] {
     } else {
       blocks.push({ type: 'paragraph', html: el.outerHTML });
     }
-  });
+  }
+  flushLine();
 
   return blocks;
 }
@@ -304,14 +312,35 @@ export function MemoDocumentPagination({
           return { fitPart: '', overflowPart: rawPText };
         }
 
+        // Clone actual DOM ranges so marks, colors and escaped text survive page breaks.
+        const root = pDoc.body.firstElementChild;
+        if (!root || root.querySelector('table')) return { fitPart: '', overflowPart: rawPText };
+        const walker = pDoc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes: Array<{ node: Node; offset: number }> = [];
+        let offset = 0;
+        while (walker.nextNode()) {
+          nodes.push({ node: walker.currentNode, offset });
+          offset += walker.currentNode.textContent?.length ?? 0;
+        }
+        function portion(index: number, before: boolean) {
+          const length = words.slice(0, index).join('').length;
+          const point = nodes.findLast(entry => entry.offset < length);
+          if (!root || !point) return '';
+          const range = pDoc.createRange();
+          range.selectNodeContents(root);
+          if (before) range.setEnd(point.node, length - point.offset);
+          else range.setStart(point.node, length - point.offset);
+          const copy = root.cloneNode(false) as Element;
+          copy.append(range.cloneContents());
+          return copy.outerHTML;
+        }
         let low = 1;
         let high = words.length - 1;
         let bestFit = 0;
 
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
-          const testSlice = words.slice(0, mid).join('');
-          const testHtml = `<p>${testSlice}</p>`;
+          const testHtml = portion(mid, true);
           const testH = measureHtml(testHtml);
 
           if (testH <= availableH) {
@@ -326,12 +355,7 @@ export function MemoDocumentPagination({
           return { fitPart: '', overflowPart: rawPText };
         }
 
-        const fitWords = words.slice(0, bestFit).join('');
-        const overflowWords = words.slice(bestFit).join('');
-        return {
-          fitPart: `<p>${fitWords}</p>`,
-          overflowPart: `<p>${overflowWords}</p>`,
-        };
+        return { fitPart: portion(bestFit, true), overflowPart: portion(bestFit, false) };
       };
 
       // Helper: Split List by <li> items
@@ -399,7 +423,7 @@ export function MemoDocumentPagination({
           if (block.type === 'heading') {
             const nextBlock = allBlocks[blockIndex + 1];
             const nextMinH = nextBlock ? 50 : 0;
-            if (currentUsedHeight + blockH + nextMinH > currentCapacity) {
+            if (currentPageBlocks.length && currentUsedHeight + blockH + nextMinH > currentCapacity) {
               // Push heading to next page
               finishCurrentPage(false);
               continue;
@@ -411,7 +435,15 @@ export function MemoDocumentPagination({
           blockIndex++;
         } else {
           // Block does not fit in remaining space. Can we split it?
-          if (block.type === 'paragraph' && remainingSpace >= 50) {
+          if (block.type === 'table' && remainingSpace >= 40) {
+            const parts = splitMemoTable(block.html, remainingSpace, measureHtml);
+            if (parts) {
+              currentPageBlocks.push({ type: 'table', html: parts.fitPart });
+              finishCurrentPage(false);
+              allBlocks[blockIndex] = { type: 'table', html: parts.overflowPart };
+              continue;
+            }
+          } else if (block.type === 'paragraph' && remainingSpace >= 50) {
             const { fitPart, overflowPart } = splitParagraph(block.html, remainingSpace);
             if (fitPart && overflowPart) {
               currentPageBlocks.push({ type: 'paragraph', html: fitPart });
@@ -885,10 +917,22 @@ export function MemoDocumentPagination({
           background: #c6a36b;
         }
 
-        /* Content typography and indentation */
+        .memo-content-block {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .memo-content-block table {
+          white-space: normal;
+        }
+        .memo-content-block :is(td, th) {
+          white-space: pre-wrap;
+        }
+
         .memo-content-page-blocks p,
         .memo-content p {
-          text-indent: 1.5cm;
+          text-indent: 0;
           margin-bottom: 0.35rem;
         }
 
@@ -1225,13 +1269,11 @@ function renderSignatures(signatures: MemoSignatureItem[]) {
 function SignatureBox({ sig, width = "w-48" }: { sig: MemoSignatureItem; width?: string }) {
   const displayRole = sig.role.trim() === 'รับทราบโดย' ? 'พิจารณาโดย' : sig.role;
   return (
-    <div className={`memo-signature-item ${width} text-center flex flex-col items-center`}>
+    <div className={`memo-signature-item min-w-0 ${width} text-center flex flex-col items-center`}>
       <div className="font-semibold text-[14pt] text-black mb-0.5">{displayRole}</div>
       <div className="h-14 w-full flex items-center justify-center overflow-hidden" aria-label={sig.approvalSignatureData ? `ลายเซ็นอนุมัติของ ${sig.name ?? ''}` : undefined}>
         {sig.approvalSignatureData && sig.approvalSignatureType === 'TYPED' && (
-          <span className="memo-approval-signature-text max-w-[88%] truncate px-1 font-serif text-[14pt] italic leading-none text-[#1e3a8a]">
-            {sig.approvalSignatureData}
-          </span>
+          <FitText text={sig.approvalSignatureData} className="memo-approval-signature-text max-w-[95%] font-serif text-[14pt] italic leading-normal text-[#1e3a8a]" />
         )}
         {sig.approvalSignatureData && sig.approvalSignatureType === 'DRAWN' && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -1245,10 +1287,8 @@ function SignatureBox({ sig, width = "w-48" }: { sig: MemoSignatureItem; width?:
           <CleanUploadedSignatureImage source={sig.approvalSignatureData} name={sig.name ?? 'ผู้อนุมัติ'} />
         )}
       </div>
-      <div className="font-medium text-[14pt] text-black mb-0.5">{sig.name || ''}</div>
-      <div className="text-[12.5pt] text-black">
-        {sig.position ? `( ${sig.position} )` : ''}
-      </div>
+      <FitText text={sig.name || ''} className="mb-0.5 font-medium text-[14pt] text-black"/>
+      {sig.position && <FitText text={'( ' + sig.position + ' )'} className="text-[12.5pt] text-black"/>}
     </div>
   );
 }

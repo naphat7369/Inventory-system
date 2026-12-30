@@ -1178,6 +1178,7 @@ export function MemoForm({ departments, initialData, isEdit, userDepartmentId, i
                   <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Name (ชื่อ-นามสกุล)")}</label>
                   <SearchableSelect
                     value={sig.approverId || ''}
+                    displayName={sig.name || undefined}
                     onChange={(value) => handleSignatureUserChange(index, value)}
                     options={sig.role === 'นำเสนอโดย'
                       ? [{ value: currentUser.id, label: `${userDisplayName(currentUser)}${currentUser.position ? ` — ${currentUser.position}` : ''}`, searchText: currentUser.username }]

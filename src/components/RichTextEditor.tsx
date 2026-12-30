@@ -2,7 +2,12 @@
 
 import { useTranslation } from '@/i18n/client';
 import React, { useRef, useEffect, useState } from 'react';
-import { Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
+import { mergeCells, selectedRectangle, splitCell } from '@/lib/memo-table';
+import { Baseline, Highlighter, IndentIncrease, Table2, TableCellsMerge, TableCellsSplit, Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify } from 'lucide-react';
+
+const textColors = ['#111827', '#475569', '#dc2626', '#c2410c', '#15803d', '#0f766e', '#2563eb', '#4338ca', '#9333ea', '#be185d'];
+const highlightColors = ['#fef08a', '#fde68a', '#fed7aa', '#fecaca', '#fbcfe8', '#e9d5ff', '#bfdbfe', '#a5f3fc', '#99f6e4', '#bbf7d0'];
+const tool = 'inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 font-medium hover:bg-gray-200 aria-pressed:bg-blue-100 aria-pressed:text-blue-800 disabled:opacity-40 dark:hover:bg-slate-700';
 
 interface RichTextEditorProps {
   value: string;
@@ -25,14 +30,98 @@ export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProp
   }, [value]);
 
   const handleInput = () => {
-    if (editorRef.current) {
+    if (editorRef.current && !editorRef.current.querySelector('[data-memo-picked]')) {
       onChange(editorRef.current.innerHTML);
     }
   };
 
   const execCommand = (command: string, value: string = '') => {
+    if (disabled || picking) return;
+    editorRef.current?.focus();
     document.execCommand(command, false, value);
     handleInput();
+  };
+
+  const [palette, setPalette] = useState<'foreColor' | 'hiliteColor' | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [notice, setNotice] = useState('');
+  const firstCell = useRef<HTMLTableCellElement | null>(null);
+  const selection = useRef<ReturnType<typeof selectedRectangle>>(null);
+
+  function cellAt(node: Node | null | undefined) {
+    const element = node instanceof Element ? node : node?.parentElement;
+    const cell = element?.closest('td,th');
+    return cell instanceof HTMLTableCellElement && editorRef.current?.contains(cell) ? cell : null;
+  }
+
+  function clearCells() {
+    editorRef.current?.querySelectorAll('[data-memo-picked]').forEach(el => el.removeAttribute('data-memo-picked'));
+    firstCell.current = null;
+    selection.current = null;
+    setNotice('');
+  }
+
+  function pickCell(cell: HTMLTableCellElement) {
+    const start = firstCell.current ?? cell;
+    const rect = selectedRectangle(start, cell);
+    if (!rect) {
+      clearCells();
+      setNotice('เลือกเซลล์ในตารางเดียวกันโดยให้ครอบคลุมเซลล์ที่ผสานไว้ทั้งหมด');
+      return;
+    }
+    clearCells();
+    firstCell.current = start;
+    selection.current = rect;
+    rect.cells.forEach(el => el.setAttribute('data-memo-picked', ''));
+  }
+
+  function finishTableEdit(cell: HTMLTableCellElement) {
+    clearCells();
+    setPicking(false);
+    handleInput();
+    requestAnimationFrame(() => {
+      editorRef.current?.focus();
+      window.getSelection()?.collapse(cell, 0);
+    });
+  }
+
+  function mergeSelection() {
+    const range = window.getSelection();
+    const start = cellAt(range?.anchorNode);
+    const end = cellAt(range?.focusNode);
+    const rect = picking ? selection.current : start && end ? selectedRectangle(start, end) : null;
+    if (!rect || rect.cells.length < 2) {
+      setPalette(null);
+      setNotice('เลือกเซลล์เริ่มต้นและเซลล์สุดท้ายก่อนผสาน');
+      setPicking(true);
+      return;
+    }
+    clearCells();
+    finishTableEdit(mergeCells(rect));
+  }
+
+  function splitSelection() {
+    const cell = picking ? firstCell.current : cellAt(window.getSelection()?.anchorNode);
+    if (!cell || !splitCell(cell)) {
+      setNotice('คลิกเซลล์ที่ผสานไว้ก่อนแยกเซลล์');
+      return;
+    }
+    finishTableEdit(cell);
+  }
+
+  function applyColor(color: string) {
+    if (!palette) return;
+    editorRef.current?.focus();
+    const previous = document.queryCommandState('styleWithCSS');
+    document.execCommand('styleWithCSS', false, 'true');
+    execCommand(palette, color);
+    document.execCommand('styleWithCSS', false, String(previous));
+    setPalette(null);
+  }
+
+  const indent = () => {
+    editorRef.current?.focus();
+    execCommand('insertText', '\u00a0'.repeat(4));
   };
 
   const insertTable = () => {
@@ -54,8 +143,7 @@ export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProp
 
   return (
     <div className={`border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden ${disabled ? 'opacity-70 pointer-events-none' : ''}`}>
-      <div className="bg-gray-50 dark:bg-slate-800 border-b border-gray-300 dark:border-slate-600 p-2 flex flex-wrap gap-1">
-        <button type="button" disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={insertTable} className="px-2 py-1 hover:bg-gray-200 dark:hover:bg-slate-700 rounded" title={tr("เพิ่มตาราง")}>{tr("เพิ่มตาราง")}</button>
+      <div onMouseDown={event => event.preventDefault()} className="bg-gray-50 dark:bg-slate-800 border-b border-gray-300 dark:border-slate-600 p-2 flex flex-wrap gap-1">
         <button type="button" onClick={() => execCommand('bold')} className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 rounded text-gray-700 dark:text-gray-300" title={tr("Bold")}>
           <Bold size={16} />
         </button>
@@ -86,9 +174,55 @@ export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProp
           <AlignJustify size={16} />
         </button>
       </div>
-      <div 
+      <div className="flex flex-wrap items-center gap-1 border-b border-gray-300 bg-gray-50 p-2 text-sm dark:border-slate-600 dark:bg-slate-800"
+        onMouseDown={event => event.preventDefault()}>
+        <button type="button" className={tool} onClick={insertTable} disabled={picking || disabled}><Table2 size={16}/>{tr('เพิ่มตาราง')}</button>
+        <button type="button" className={tool} aria-pressed={picking} onClick={() => {
+          clearCells(); setPicking(!picking); setPalette(null);
+        }}>{picking ? tr('ยกเลิกการเลือก') : tr('เลือกเซลล์')}</button>
+        <button type="button" className={tool} onClick={mergeSelection}><TableCellsMerge size={16}/>{tr('ผสานเซลล์')}</button>
+        <button type="button" className={tool} onClick={splitSelection}><TableCellsSplit size={16}/>{tr('แยกเซลล์')}</button>
+        <button type="button" className={tool} disabled={picking} onClick={indent} title="Tab"><IndentIncrease size={16}/>{tr('ย่อหน้า')}</button>
+        {(['foreColor', 'hiliteColor'] as const).map(type => (
+          <button key={type} type="button" className={tool} aria-pressed={palette === type} disabled={picking}
+            onClick={() => setPalette(palette === type ? null : type)}>
+            {type === 'foreColor' ? <Baseline size={16}/> : <Highlighter size={16}/>}
+            {tr(type === 'foreColor' ? 'สีตัวอักษร' : 'ไฮไลท์')}
+          </button>
+        ))}
+        {palette && <div className="flex w-full flex-wrap items-center gap-2 pt-1">
+          {(palette === 'foreColor' ? textColors : highlightColors).map(color => (
+            <button type="button" key={color} aria-label={color} title={color} onClick={() => applyColor(color)}
+              className="size-6 rounded-md border border-slate-400/40 hover:ring-2 hover:ring-blue-500" style={{ backgroundColor: color }}/>
+          ))}
+          <button type="button" className={tool} onClick={() => applyColor(palette === 'foreColor' ? '#000000' : 'transparent')}>
+            {tr(palette === 'foreColor' ? 'สีดำ' : 'ล้างไฮไลท์')}
+          </button>
+        </div>}
+        {(picking || notice) && <p className="w-full px-2 pt-1 text-xs font-medium text-blue-700 dark:text-blue-300" role="status">
+          {tr(notice || 'คลิกเซลล์เริ่มต้นและเซลล์สุดท้ายของพื้นที่สี่เหลี่ยม แล้วกดผสานเซลล์')}
+        </p>}
+      </div>
+      <div
         ref={editorRef}
-        contentEditable={!disabled}
+        onKeyDown={event => {
+          if (!disabled && !picking && event.key === 'Tab' && !event.shiftKey && !cellAt(window.getSelection()?.anchorNode)) {
+            event.preventDefault();
+            indent();
+          }
+        }}
+        onMouseDown={event => {
+          if (picking) event.preventDefault();
+          setNotice('');
+          setPalette(null);
+        }}
+        onClick={event => {
+          if (!picking) return;
+          event.preventDefault();
+          const cell = cellAt(event.target as Node);
+          if (cell) pickCell(cell);
+        }}
+        contentEditable={!disabled && !picking}
         suppressContentEditableWarning
         onInput={handleInput}
         onBlur={handleInput}

@@ -1480,5 +1480,18 @@
   "ไม่พบประเภท Memo ที่ตรงกับตัวกรอง": "No memo types match the filters.",
   "ผู้รับ PDF เพิ่มเติม {0} คน": "Additional PDF recipients · {0}",
   "ผู้ใช้ที่เลือกจะเห็นประเภทนี้ในตัวกรองกล่องงานอนุมัติ": "Selected users can filter their approval inbox by this memo type.",
-  "ค้นหาผู้ใช้ที่ต้องการให้สิทธิ์กรอง": "Search users to grant filter access"
+  "ค้นหาผู้ใช้ที่ต้องการให้สิทธิ์กรอง": "Search users to grant filter access",
+  "เลือกเซลล์": "Select cells",
+  "ยกเลิกการเลือก": "Cancel selection",
+  "ผสานเซลล์": "Merge cells",
+  "แยกเซลล์": "Split cell",
+  "ย่อหน้า": "Indent",
+  "สีตัวอักษร": "Text color",
+  "ไฮไลท์": "Highlight",
+  "สีดำ": "Black",
+  "ล้างไฮไลท์": "Clear highlight",
+  "เลือกเซลล์ในตารางเดียวกันโดยให้ครอบคลุมเซลล์ที่ผสานไว้ทั้งหมด": "Select a rectangle in one table that fully includes any merged cells.",
+  "เลือกเซลล์เริ่มต้นและเซลล์สุดท้ายก่อนผสาน": "Select the first and last cells before merging.",
+  "คลิกเซลล์ที่ผสานไว้ก่อนแยกเซลล์": "Click a merged cell before splitting it.",
+  "คลิกเซลล์เริ่มต้นและเซลล์สุดท้ายของพื้นที่สี่เหลี่ยม แล้วกดผสานเซลล์": "Click opposite corners of the rectangle, then choose Merge cells."
 }

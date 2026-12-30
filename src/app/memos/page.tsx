@@ -119,6 +119,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
     where: whereClause,
     include: {
       department: true,
+      branch: { select: { code: true } },
       memoType: true,
       _count: { select: { emailDeliveries: { where: { template: { in: ['MEMO_APPROVED_OFFICIAL', 'MEMO_OFFICIAL_PDF'] }, status: 'SENT' } } } },
     },
@@ -228,7 +229,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-bold text-slate-900 dark:text-slate-100">{memo.subject}</p>
-                    <p className="mt-1 text-xs text-slate-500">{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</p>
+                    <p className="mt-1 text-xs text-slate-500">{memo.branch && memo.branch.code + " · "}{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</p>
                   </div>
                   <MemoStatus memo={memo} />
                 </div>
@@ -280,7 +281,7 @@ export default async function MemosPage({ searchParams }: { searchParams: Promis
                       <Link href={`/memos/${memo.id}`} className="flex items-center gap-3 hover:underline">
                         <FileText className="memo-file-icon" size={34} />
                         <div className="wrap-anywhere font-semibold">{memo.subject}
-                          <span className="block text-xs font-normal text-slate-500 dark:text-slate-300">{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</span>
+                          <span className="block text-xs font-normal text-slate-500 dark:text-slate-300">{memo.branch && memo.branch.code + " · "}{memo.documentNo || tr("ยังไม่ออกเลขเอกสาร")}</span>
                         </div>
                       </Link>
                     </td>

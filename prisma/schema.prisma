@@ -242,6 +242,7 @@ model LicenseAssignment {
 }
 
 model Branch {
+  documentSequences MemoDocumentSequence[]
   workflowAssignments WorkflowAssignment[]
   id                String             @id @default(uuid())
   name              String
@@ -396,6 +397,9 @@ model BranchDepartment {
 }
 
 model MemoDocumentSequence {
+  // A null branch is reserved for unassigned historical counters.
+  branchId     String?
+  branch       Branch?    @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id           String     @id @default(uuid())
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -404,7 +408,7 @@ model MemoDocumentSequence {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  @@unique([departmentId, buddhistYear])
+  @@unique([branchId, departmentId, buddhistYear])
 }
 
 model IdempotencyRecord {
@@ -439,7 +443,7 @@ model Memo {
   department     Department @relation(fields: [departmentId], references: [id])
   sequence       Int?
   buddhistYear   Int?
-  documentNo     String?    @unique
+  documentNo     String?
   documentDate   DateTime
   recipient      String
   sender         String
@@ -480,7 +484,8 @@ model Memo {
   notifications   Notification[]
   emailDeliveries EmailDelivery[]
 
-  @@unique([departmentId, buddhistYear, sequence])
+  @@unique([branchId, departmentId, buddhistYear, sequence])
+  @@unique([branchId, documentNo])
   @@index([departmentId])
   @@index([status])
   @@index([documentDate])
